@@ -5,10 +5,6 @@
 
 <div align="center">
 
-# 🚀 An Integrated AI-Powered Multimodal Intelligence and Decision Support Platform
-
-**Transforming multimodal data into intelligent insights and actionable decisions.**
-
 [![Status](https://img.shields.io/badge/status-in%20development-orange?style=for-the-badge)](#-roadmap)
 [![License](https://img.shields.io/github/license/Haripriyan-V/multimodal-intelligence-platform?style=for-the-badge)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
@@ -19,15 +15,6 @@
 ![Forks](https://img.shields.io/github/forks/Haripriyan-V/multimodal-intelligence-platform?style=flat-square)
 ![Issues](https://img.shields.io/github/issues/Haripriyan-V/multimodal-intelligence-platform?style=flat-square)
 ![Last Commit](https://img.shields.io/github/last-commit/Haripriyan-V/multimodal-intelligence-platform?style=flat-square)
-
-[Overview](#-overview) •
-[Features](#-key-features) •
-[Architecture](#-system-architecture) •
-[Tech Stack](#-tech-stack) •
-[Getting Started](#-getting-started) •
-[Usage](#-usage) •
-[Roadmap](#-roadmap) •
-[Contributing](#-contributing)
 
 </div>
 
