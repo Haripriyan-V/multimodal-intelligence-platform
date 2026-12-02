@@ -2,7 +2,35 @@
 
 **Integrating Artificial Intelligence, Data Science, Machine Learning, Natural Language Processing, Computer Vision, and Cloud Computing.**
 
-\<p align="center">   \<strong>Transforming Multimodal Data into Intelligent Insights and Actionable Decisions\</strong> \</p>
+
+<div align="center">
+
+# 🚀 An Integrated AI-Powered Multimodal Intelligence and Decision Support Platform
+
+**Transforming multimodal data into intelligent insights and actionable decisions.**
+
+[![Status](https://img.shields.io/badge/status-in%20development-orange?style=for-the-badge)](#-roadmap)
+[![License](https://img.shields.io/github/license/Haripriyan-V/multimodal-intelligence-platform?style=for-the-badge)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![AWS](https://img.shields.io/badge/cloud-AWS-232F3E?style=for-the-badge&logo=amazonaws&logoColor=white)](https://aws.amazon.com/)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=for-the-badge)](#-contributing)
+
+![Stars](https://img.shields.io/github/stars/Haripriyan-V/multimodal-intelligence-platform?style=flat-square)
+![Forks](https://img.shields.io/github/forks/Haripriyan-V/multimodal-intelligence-platform?style=flat-square)
+![Issues](https://img.shields.io/github/issues/Haripriyan-V/multimodal-intelligence-platform?style=flat-square)
+![Last Commit](https://img.shields.io/github/last-commit/Haripriyan-V/multimodal-intelligence-platform?style=flat-square)
+
+[Overview](#-overview) •
+[Features](#-key-features) •
+[Architecture](#-system-architecture) •
+[Tech Stack](#-tech-stack) •
+[Getting Started](#-getting-started) •
+[Usage](#-usage) •
+[Roadmap](#-roadmap) •
+[Contributing](#-contributing)
+
+</div>
+
 
 ---
 
@@ -103,17 +131,23 @@ The platform will leverage **Amazon Web Services (AWS)** for cloud infrastructur
 - Monitor application performance and resource utilization.
 - Design scalable cloud infrastructure.
 
-## 🏗️ Proposed System Architecture
+## 🏗️ System Architecture
 
-The platform follows a modular architecture consisting of the following components:
-
-1. **Presentation Layer:** React.js-based interface for user interaction and visualization.
-2. **Application Layer:** FastAPI backend responsible for request handling and communication.
-3. **Data Processing Layer:** Data Science and preprocessing pipelines.
-4. **AI Intelligence Layer:** Machine Learning, Deep Learning, NLP, Computer Vision, and Generative AI models.
-5. **Decision Support Layer:** Combines analytical outputs to generate recommendations.
-6. **Storage Layer:** PostgreSQL database and AWS cloud storage.
-7. **Cloud Infrastructure Layer:** AWS services for deployment, scalability, security, and monitoring.
+```mermaid
+flowchart LR
+    A[📥 Data Sources<br/>Tabular • Text • Images • Documents] --> B[⚙️ Ingestion & Preprocessing]
+    B --> C1[📊 Data Science<br/>& ML Engine]
+    B --> C2[💬 NLP Engine]
+    B --> C3[👁️ Computer Vision Engine]
+    C1 --> D[🔗 Multimodal Fusion Layer]
+    C2 --> D
+    C3 --> D
+    D --> E[🧠 Generative AI<br/>Reasoning & Explanation]
+    E --> F[🧾 Decision Support Output<br/>Insights • Recommendations • Reports]
+    G[☁️ AWS Cloud<br/>S3 • Compute • Model Hosting] -.-> B
+    G -.-> D
+    G -.-> F
+```
 
 ### System Workflow
 
@@ -136,7 +170,7 @@ The project will progressively integrate Amazon Web Services to develop cloud co
 
 *AWS services will be selected based on actual project requirements, available resources, and cost considerations.*
 
-## 🌍 Real-World Applications
+## 🔬 Example Use Cases
 
 The platform is designed with potential applications across multiple domains:
 
@@ -258,4 +292,3 @@ V.S.B. Engineering College, Karur
 ---
 
 ⭐ **Vision:** To build a unified, scalable, and intelligent platform that transforms multimodal information into meaningful insights and supports smarter, data-driven decision-making.
-
