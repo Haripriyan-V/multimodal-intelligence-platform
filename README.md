@@ -136,9 +136,6 @@ flowchart LR
     G -.-> F
 ```
 
-### System Workflow
-
-User Input → Data Collection → Data Preprocessing → AI/ML Processing → Multimodal Intelligence Integration → Decision Support Engine → Insights and Recommendations → User Dashboard.
 
 ## ☁️ AWS Cloud Technologies
 
