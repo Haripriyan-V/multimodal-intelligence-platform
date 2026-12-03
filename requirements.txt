@@ -1,0 +1,56 @@
+# ==============================================================================
+# Multimodal Intelligence Platform - Python Dependencies
+# Organized by platform layer and AI specialization.
+# Note: Adjust versions or split per-service requirements as modules mature.
+# ==============================================================================
+
+# --- Backend & API ---
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-dotenv
+python-multipart
+
+# --- Database ---
+sqlalchemy
+psycopg2-binary
+
+# --- Data Science & Analytics ---
+pandas
+numpy
+matplotlib
+seaborn
+openpyxl
+
+# --- Machine Learning ---
+scikit-learn
+xgboost
+joblib
+
+# --- Deep Learning ---
+torch
+torchvision
+
+# --- Natural Language Processing (NLP) ---
+nltk
+spacy
+transformers
+
+# --- Computer Vision ---
+opencv-python
+ultralytics
+pillow
+
+# --- Generative AI & RAG ---
+langchain
+openai
+sentence-transformers
+faiss-cpu
+
+# --- Cloud (AWS) ---
+boto3
+
+# --- Testing & Quality ---
+pytest
+httpx
