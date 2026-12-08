@@ -1,0 +1,140 @@
+"""Risk, confidence, and uncertainty assessment for decision support."""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
+
+
+def assess_uncertainty_and_risk(
+    eda_summary: Optional[Dict[str, Any]] = None,
+    model_info: Optional[Dict[str, Any]] = None,
+    prediction_result: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Evaluate analytical reliability, model confidence, and explicit limitations."""
+    risk_flags: List[Dict[str, str]] = []
+    limitations: List[str] = [
+        "Statistical and machine learning outputs reflect patterns in the provided dataset and are not guaranteed future outcomes.",
+        "Correlation findings do not establish causal relationships without controlled experimentation or domain validation.",
+    ]
+
+    confidence_score: Optional[float] = None
+    confidence_basis = "No predictive model outputs supplied."
+
+    if eda_summary:
+        overview = eda_summary.get("overview", {})
+        rows = overview.get("rows", 0)
+        missing_pct = eda_summary.get("missing_values", {}).get("overall_missing_percentage", 0.0)
+        dup_rows = overview.get("duplicate_rows", 0)
+
+        if rows < 50:
+            risk_flags.append(
+                {
+                    "category": "sample_size",
+                    "severity": "high",
+                    "detail": f"Dataset has only {rows} rows; statistical estimates and model generalization may have high variance.",
+                }
+            )
+            limitations.append(
+                f"Small sample size ({rows} rows) increases variance in summary statistics and test metrics."
+            )
+        if missing_pct > 5.0:
+            risk_flags.append(
+                {
+                    "category": "data_completeness",
+                    "severity": "medium" if missing_pct < 20.0 else "high",
+                    "detail": f"Overall missing value rate is {missing_pct}%, which can bias imputed distributions.",
+                }
+            )
+        if dup_rows > 0:
+            risk_flags.append(
+                {
+                    "category": "duplicate_records",
+                    "severity": "low",
+                    "detail": f"Detected {dup_rows} duplicate rows that could inflate evaluation scores if uncleaned.",
+                }
+            )
+
+    if model_info:
+        task_type = model_info.get("task_type")
+        metrics = model_info.get("metrics", {})
+        test_samples = model_info.get("test_samples", 0)
+
+        if task_type == "classification":
+            f1 = metrics.get("f1_weighted")
+            if f1 is not None:
+                confidence_score = round(float(f1), 4)
+                confidence_basis = f"Held-out weighted F1 score ({f1}) across {test_samples} test sample(s)."
+                if f1 < 0.7:
+                    risk_flags.append(
+                        {
+                            "category": "model_performance",
+                            "severity": "high",
+                            "detail": f"Classification F1 score is {f1}, indicating notable misclassification risk.",
+                        }
+                    )
+        elif task_type == "regression":
+            r2 = metrics.get("r2")
+            if r2 is not None:
+                confidence_score = round(max(0.0, min(1.0, float(r2))), 4)
+                confidence_basis = f"Held-out R² score ({r2}) across {test_samples} test sample(s)."
+                if r2 < 0.6:
+                    risk_flags.append(
+                        {
+                            "category": "model_fit",
+                            "severity": "high",
+                            "detail": f"Regression R² is {r2}, meaning substantial target variance remains unexplained.",
+                        }
+                    )
+        elif task_type == "clustering":
+            sil = metrics.get("silhouette_score")
+            if sil is not None:
+                # Map silhouette [-1, 1] -> [0, 1] as heuristic separation score
+                confidence_score = round(max(0.0, min(1.0, (float(sil) + 1.0) / 2.0)), 4)
+                confidence_basis = f"Cluster separation silhouette score ({sil})."
+                if sil < 0.25:
+                    risk_flags.append(
+                        {
+                            "category": "cluster_overlap",
+                            "severity": "medium",
+                            "detail": f"Silhouette score is {sil}, suggesting overlapping cluster boundaries.",
+                        }
+                    )
+
+        if test_samples and test_samples < 15:
+            limitations.append(
+                f"Evaluation metrics were measured on only {test_samples} held-out rows; validate on a larger holdout set before operational use."
+            )
+
+    if prediction_result and prediction_result.get("predictions"):
+        confs = [
+            p["confidence"]
+            for p in prediction_result["predictions"]
+            if isinstance(p, dict) and p.get("confidence") is not None
+        ]
+        if confs:
+            avg_pred_conf = round(sum(confs) / len(confs), 4)
+            confidence_score = avg_pred_conf
+            confidence_basis = f"Mean predicted class probability ({avg_pred_conf}) across {len(confs)} record(s)."
+            low_conf = [c for c in confs if c < 0.6]
+            if low_conf:
+                risk_flags.append(
+                    {
+                        "category": "prediction_uncertainty",
+                        "severity": "medium",
+                        "detail": f"{len(low_conf)} of {len(confs)} prediction(s) have confidence below 0.60.",
+                    }
+                )
+
+    overall_risk = "low"
+    if any(r["severity"] == "high" for r in risk_flags):
+        overall_risk = "high"
+    elif any(r["severity"] == "medium" for r in risk_flags):
+        overall_risk = "medium"
+
+    return {
+        "overall_risk_level": overall_risk,
+        "confidence_score": confidence_score,
+        "confidence_basis": confidence_basis,
+        "risk_flags": risk_flags,
+        "limitations": limitations,
+    }
