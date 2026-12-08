@@ -1,0 +1,50 @@
+"""Data cleaning, EDA, and visualization Pydantic schemas."""
+
+from typing import Any, Dict, List, Literal, Optional
+from pydantic import BaseModel, Field
+
+
+class EDARequest(BaseModel):
+    dataset_id: str = Field(..., min_length=1)
+    correlation_method: Literal["pearson", "spearman", "kendall"] = "pearson"
+    include_charts: bool = True
+
+
+class EDAResponse(BaseModel):
+    dataset_id: str
+    overview: Dict[str, Any]
+    missing_values: Dict[str, Any]
+    statistical_summary: Dict[str, Any]
+    correlations: Dict[str, Any]
+    outliers: Dict[str, Any]
+    preview: List[Dict[str, Any]]
+    charts: Optional[Dict[str, Any]] = None
+
+
+class CleanDatasetRequest(BaseModel):
+    dataset_id: str = Field(..., min_length=1)
+    drop_duplicates: bool = True
+    missing_strategy: Literal[
+        "auto", "drop_rows", "drop_columns", "mean", "median", "mode", "constant"
+    ] = "auto"
+    type_map: Optional[Dict[str, str]] = None
+
+
+class CleanDatasetResponse(BaseModel):
+    source_dataset_id: str
+    cleaned_dataset_id: str
+    report: Dict[str, Any]
+    preview: List[Dict[str, Any]]
+
+
+class RenderChartRequest(BaseModel):
+    dataset_id: str = Field(..., min_length=1)
+    chart_type: Literal["histogram", "bar", "scatter", "correlation_heatmap"]
+    column: Optional[str] = None
+    y_column: Optional[str] = None
+
+
+class RenderChartResponse(BaseModel):
+    dataset_id: str
+    chart_type: str
+    image_base64_png: str

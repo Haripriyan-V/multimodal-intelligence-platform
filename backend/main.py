@@ -1,0 +1,36 @@
+"""FastAPI application entry point for the Multimodal Intelligence Platform."""
+
+from __future__ import annotations
+
+from fastapi import FastAPI
+
+from backend.api.middleware.cors import configure_cors
+from backend.api.middleware.error_handler import register_exception_handlers
+from backend.api.routes.health import router as root_health_router
+from backend.api.routes.router import api_router
+from backend.config.logging_config import configure_logging
+from backend.config.settings import Settings, get_settings
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Create and configure the FastAPI application instance."""
+    resolved_settings = settings or get_settings()
+    resolved_settings.ensure_directories()
+    configure_logging(resolved_settings.log_level)
+
+    app = FastAPI(
+        title="Multimodal Intelligence & Decision Support Platform",
+        version="0.5.0",
+        description="Integrated AI platform backend for Data Science, ML, Decision Support, and extensible AI modules.",
+        debug=resolved_settings.debug,
+    )
+
+    configure_cors(app, resolved_settings)
+    register_exception_handlers(app)
+
+    app.include_router(root_health_router)
+    app.include_router(api_router, prefix=resolved_settings.api_v1_prefix)
+    return app
+
+
+app = create_app()
