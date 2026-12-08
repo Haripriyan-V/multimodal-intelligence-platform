@@ -1,0 +1,75 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Multimodal Intelligence Platform - Initial AWS Foundation (S3, IAM Role, CloudWatch LogGroup).
+  Template only; do not deploy until approved.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+  ArtifactBucketName:
+    Type: String
+    Default: multimodal-intelligence-platform-data-dev
+
+Resources:
+  PlatformArtifactsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref ArtifactBucketName
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+
+  ApplicationLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /multimodal-intelligence-platform/${EnvironmentName}/app
+      RetentionInDays: 30
+
+  BackendServiceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub multimodal-platform-backend-${EnvironmentName}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: PlatformArtifactAndLogsAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                  - s3:ListBucket
+                Resource:
+                  - !GetAtt PlatformArtifactsBucket.Arn
+                  - !Sub '${PlatformArtifactsBucket.Arn}/*'
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt ApplicationLogGroup.Arn
+
+Outputs:
+  BucketName:
+    Value: !Ref PlatformArtifactsBucket
+  LogGroupName:
+    Value: !Ref ApplicationLogGroup
+  BackendRoleArn:
+    Value: !GetAtt BackendServiceRole.Arn

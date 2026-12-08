@@ -1,0 +1,44 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ScopedPlatformS3Access",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::${AWS_S3_BUCKET_NAME}/datasets/*",
+        "arn:aws:s3:::${AWS_S3_BUCKET_NAME}/models/*"
+      ]
+    },
+    {
+      "Sid": "ScopedPlatformS3List",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket"
+      ],
+      "Resource": "arn:aws:s3:::${AWS_S3_BUCKET_NAME}",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "datasets/*",
+            "models/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "CloudWatchApplicationLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "logs:DescribeLogStreams"
+      ],
+      "Resource": "arn:aws:logs:${AWS_REGION}:${AWS_ACCOUNT_ID}:log-group:/multimodal-intelligence-platform/app:*"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "log_group_name": "/multimodal-intelligence-platform/app",
+  "retention_in_days": 30,
+  "metric_filters": [
+    {
+      "name": "Api5xxErrorCount",
+      "filter_pattern": "{ $.level = \"ERROR\" || $.status_code >= 500 }",
+      "metric_namespace": "MultimodalPlatform/API",
+      "metric_name": "5xxErrors",
+      "metric_value": "1"
+    },
+    {
+      "name": "ModelTrainingFailures",
+      "filter_pattern": "\"Model training failed\"",
+      "metric_namespace": "MultimodalPlatform/ML",
+      "metric_name": "TrainingFailures",
+      "metric_value": "1"
+    }
+  ],
+  "recommended_alarms": [
+    {
+      "alarm_name": "MultimodalPlatform-High5xxRate",
+      "metric_name": "5xxErrors",
+      "statistic": "Sum",
+      "period_seconds": 300,
+      "evaluation_periods": 1,
+      "threshold": 5,
+      "comparison_operator": "GreaterThanOrEqualToThreshold"
+    }
+  ]
+}
