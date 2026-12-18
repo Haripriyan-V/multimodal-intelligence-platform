@@ -26,7 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --upgrade pip && \
     pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu && \
-    pip install -r requirements.txt && \
+    pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt && \
     python -m spacy download en_core_web_sm
 
 # Copy application source
@@ -38,7 +38,7 @@ COPY models/pretrained/ ./models/pretrained/
 
 # Non-root user for hardened runtime
 RUN useradd --create-home --shell /bin/bash appuser && \
-    mkdir -p /app/datasets/raw /app/datasets/processed /app/datasets/external /app/models/trained /app/models/model_configs /app/models/checkpoints && \
+    mkdir -p /app/datasets/raw /app/datasets/processed /app/datasets/external /app/datasets/rag_store /app/models/trained /app/models/model_configs /app/models/checkpoints && \
     chown -R appuser:appuser /app
 
 USER appuser

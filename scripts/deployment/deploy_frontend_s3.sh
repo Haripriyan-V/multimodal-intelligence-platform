@@ -37,6 +37,7 @@ aws s3 sync dist/ "s3://${FRONTEND_BUCKET}/" --delete \
   --exclude "index.html"
 
 aws s3 cp dist/index.html "s3://${FRONTEND_BUCKET}/index.html" \
+  --content-type "text/html; charset=utf-8" \
   --cache-control "no-cache,no-store,must-revalidate"
 
 aws s3 ls "s3://${FRONTEND_BUCKET}/index.html" >/dev/null

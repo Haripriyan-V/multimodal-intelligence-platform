@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import FastAPI
 
 from backend.api.middleware.cors import configure_cors
@@ -17,6 +19,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     resolved_settings = settings or get_settings()
     resolved_settings.ensure_directories()
     configure_logging(resolved_settings.log_level)
+
+    logger = logging.getLogger(__name__)
+    if resolved_settings.app_env.strip().lower() == "production":
+        if resolved_settings.secret_key == "change-me-to-a-secure-random-key":
+            logger.warning("Production SECRET_KEY is still using the default placeholder value.")
+        if resolved_settings.debug:
+            logger.warning("DEBUG is enabled in production mode; set DEBUG=false.")
+        if "*" in resolved_settings.allowed_origins:
+            logger.warning("Wildcard '*' in ALLOWED_ORIGINS is insecure for production.")
 
     app = FastAPI(
         title="Multimodal Intelligence & Decision Support Platform",

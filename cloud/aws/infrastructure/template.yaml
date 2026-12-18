@@ -1,24 +1,32 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
   Multimodal Intelligence Platform - Cost-Conscious Production AWS Infrastructure.
-  Provisions: Private S3 Data/Model Bucket, Private S3 Frontend Bucket, CloudFront Distribution
-  with Origin Access Control (OAC), Least-Privilege EC2 IAM Role & Instance Profile,
+  Provisions: Unique Private S3 Data/Model Bucket (versioned & encrypted), Private S3 Frontend Bucket,
+  CloudFront Distribution with Origin Access Control (OAC), Least-Privilege EC2 IAM Role & Instance Profile,
   Hardened Security Group (no public port 8000 or 0.0.0.0/0 SSH), and CloudWatch Log Group.
-  EC2 compute is provisioned separately to avoid unintended ongoing compute charges.
+  EC2 compute is provisioned manually/separately to avoid unintended compute charges.
 
 Parameters:
+  ProjectName:
+    Type: String
+    Default: multimodal-intelligence-platform
+    Description: Resource tag and naming prefix for the platform.
   EnvironmentName:
     Type: String
     Default: dev
     AllowedValues: [dev, staging, prod]
   ArtifactBucketName:
     Type: String
-    Default: multimodal-intelligence-platform-data-dev
-    Description: Globally unique S3 bucket name for datasets and serialized ML models.
+    Default: ''
+    Description: >
+      Optional globally unique S3 bucket name for datasets and models.
+      Leave blank to auto-generate a unique name using AccountId and Region.
   FrontendBucketName:
     Type: String
-    Default: multimodal-intelligence-platform-web-dev
-    Description: Globally unique private S3 bucket name for React/Vite frontend origin.
+    Default: ''
+    Description: >
+      Optional globally unique S3 bucket name for the React/Vite frontend origin.
+      Leave blank to auto-generate a unique name using AccountId and Region.
   AllowedSshCidr:
     Type: String
     Default: ''
@@ -32,13 +40,18 @@ Parameters:
     Description: PriceClass_100 minimizes CDN cost (US, Canada, Europe).
 
 Conditions:
+  UseCustomArtifactBucket: !Not [!Equals [!Ref ArtifactBucketName, '']]
+  UseCustomFrontendBucket: !Not [!Equals [!Ref FrontendBucketName, '']]
   EnableSshIngress: !Not [!Equals [!Ref AllowedSshCidr, '']]
 
 Resources:
   PlatformArtifactsBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Ref ArtifactBucketName
+      BucketName: !If
+        - UseCustomArtifactBucket
+        - !Ref ArtifactBucketName
+        - !Sub '${ProjectName}-data-${EnvironmentName}-${AWS::AccountId}-${AWS::Region}'
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -50,6 +63,15 @@ Resources:
               SSEAlgorithm: AES256
       VersioningConfiguration:
         Status: Enabled
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: ManagedBy
+          Value: CloudFormation
+        - Key: Purpose
+          Value: DatasetsAndModels
 
   PlatformArtifactsBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -72,7 +94,10 @@ Resources:
   FrontendHostingBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Ref FrontendBucketName
+      BucketName: !If
+        - UseCustomFrontendBucket
+        - !Ref FrontendBucketName
+        - !Sub '${ProjectName}-web-${EnvironmentName}-${AWS::AccountId}-${AWS::Region}'
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -82,12 +107,21 @@ Resources:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
               SSEAlgorithm: AES256
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: ManagedBy
+          Value: CloudFormation
+        - Key: Purpose
+          Value: FrontendOrigin
 
   FrontendOriginAccessControl:
     Type: AWS::CloudFront::OriginAccessControl
     Properties:
       OriginAccessControlConfig:
-        Name: !Sub 'multimodal-frontend-oac-${EnvironmentName}'
+        Name: !Sub '${ProjectName}-oac-${EnvironmentName}'
         Description: Origin Access Control for private S3 frontend origin
         OriginAccessControlOriginType: s3
         SigningBehavior: always
@@ -98,7 +132,7 @@ Resources:
     Properties:
       DistributionConfig:
         Enabled: true
-        Comment: !Sub 'Multimodal Intelligence Platform Frontend (${EnvironmentName})'
+        Comment: !Sub '${ProjectName} Frontend (${EnvironmentName})'
         DefaultRootObject: index.html
         HttpVersion: http2and3
         PriceClass: !Ref CloudFrontPriceClass
@@ -127,6 +161,13 @@ Resources:
             ErrorCachingMinTTL: 60
         ViewerCertificate:
           CloudFrontDefaultCertificate: true
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: ManagedBy
+          Value: CloudFormation
 
   FrontendHostingBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -158,8 +199,15 @@ Resources:
   ApplicationLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
-      LogGroupName: !Sub '/multimodal-intelligence-platform/${EnvironmentName}/app'
+      LogGroupName: !Sub '/${ProjectName}/${EnvironmentName}/app'
       RetentionInDays: 30
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: ManagedBy
+          Value: CloudFormation
 
   BackendServiceRole:
     Type: AWS::IAM::Role
@@ -199,7 +247,14 @@ Resources:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
                   - logs:DescribeLogStreams
-                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/multimodal-intelligence-platform/${EnvironmentName}/app:*'
+                Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/${ProjectName}/${EnvironmentName}/app:*'
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: ManagedBy
+          Value: CloudFormation
 
   BackendInstanceProfile:
     Type: AWS::IAM::InstanceProfile
@@ -211,7 +266,7 @@ Resources:
   BackendSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: Allow HTTP/HTTPS reverse-proxy traffic for EC2 backend (dev port 8000 kept private)
+      GroupDescription: Allow HTTP/HTTPS reverse-proxy traffic for EC2 backend (port 8000 kept private)
       SecurityGroupIngress:
         - IpProtocol: tcp
           FromPort: 80
@@ -221,6 +276,15 @@ Resources:
           FromPort: 443
           ToPort: 443
           CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub '${ProjectName}-ec2-sg-${EnvironmentName}'
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: ManagedBy
+          Value: CloudFormation
 
   BackendSshIngressRule:
     Type: AWS::EC2::SecurityGroupIngress
@@ -234,22 +298,35 @@ Resources:
 
 Outputs:
   ArtifactBucketName:
+    Description: Private S3 bucket for datasets and trained models
     Value: !Ref PlatformArtifactsBucket
+  ArtifactBucketArn:
+    Description: ARN of the private datasets and models bucket
+    Value: !GetAtt PlatformArtifactsBucket.Arn
   FrontendBucketName:
+    Description: Private S3 bucket for React/Vite frontend origin
     Value: !Ref FrontendHostingBucket
   CloudFrontDistributionId:
+    Description: CloudFront Distribution ID for cache invalidation
     Value: !Ref FrontendCloudFrontDistribution
   CloudFrontDomainName:
+    Description: Public HTTPS CloudFront domain name
     Value: !GetAtt FrontendCloudFrontDistribution.DomainName
   FrontendUrl:
+    Description: Live HTTPS frontend URL
     Value: !Sub 'https://${FrontendCloudFrontDistribution.DomainName}'
   LogGroupName:
+    Description: CloudWatch Logs group name
     Value: !Ref ApplicationLogGroup
   BackendRoleArn:
+    Description: Least-privilege IAM Role ARN for EC2
     Value: !GetAtt BackendServiceRole.Arn
   BackendInstanceProfileName:
+    Description: IAM Instance Profile Name to attach to manually launched EC2
     Value: !Ref BackendInstanceProfile
   BackendInstanceProfileArn:
+    Description: IAM Instance Profile ARN
     Value: !GetAtt BackendInstanceProfile.Arn
   BackendSecurityGroupId:
+    Description: Security Group ID to attach to manually launched EC2
     Value: !GetAtt BackendSecurityGroup.GroupId

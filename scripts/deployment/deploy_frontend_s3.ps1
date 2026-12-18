@@ -7,11 +7,23 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+function Invoke-CheckedCommand {
+    param([string]$Description, [scriptblock]$Command)
+    & $Command
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Description failed with exit code $LASTEXITCODE."
+    }
+}
+
 # Verify required local tooling
 foreach ($cmd in @("node", "npm", "aws")) {
     if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) {
         throw "Required command '$cmd' was not found on PATH. Install it before running deployment."
     }
+}
+
+if (-not $ApiBaseUrl.StartsWith("https://")) {
+    Write-Warning "ApiBaseUrl ('$ApiBaseUrl') does not use HTTPS. Production CloudFront origins require an HTTPS backend API to avoid mixed-content errors."
 }
 
 $NodeVersion = (& node --version).Trim()
@@ -23,35 +35,44 @@ $FrontendDir = Join-Path $RepoRoot "frontend"
 
 Push-Location $FrontendDir
 try {
-    npm ci
+    Invoke-CheckedCommand "npm ci" { npm ci }
 
-    # Set both Vite-native VITE_API_BASE_URL and legacy REACT_APP_API_BASE_URL
+    # Vite uses VITE_ prefix; vite.config.js also allows REACT_APP_ for backward compatibility
     $env:VITE_API_BASE_URL = $ApiBaseUrl
     $env:REACT_APP_API_BASE_URL = $ApiBaseUrl
     Write-Host "Building Vite production bundle for API base URL: $ApiBaseUrl"
-    npm run build
+    Invoke-CheckedCommand "npm run build" { npm run build }
 
     $DistDir = Join-Path $FrontendDir "dist"
     $IndexHtml = Join-Path $DistDir "index.html"
-    if (-not (Test-Path $IndexHtml)) {
-        throw "Frontend build failed: $IndexHtml was not generated."
+    if (-not (Test-Path $DistDir) -or -not (Test-Path $IndexHtml)) {
+        throw "Frontend build verification failed: $DistDir or $IndexHtml does not exist."
     }
 
-    Write-Host "Uploading assets to private S3 bucket s3://$FrontendBucket/ ..."
-    aws s3 sync $DistDir "s3://$FrontendBucket/" --delete `
-        --cache-control "public,max-age=31536000,immutable" `
-        --exclude "index.html"
+    Write-Host "Uploading dist/ to private S3 bucket s3://$FrontendBucket/ ..."
+    Invoke-CheckedCommand "aws s3 sync" {
+        aws s3 sync $DistDir "s3://$FrontendBucket/" --delete `
+            --cache-control "public,max-age=31536000,immutable" `
+            --exclude "index.html"
+    }
 
-    aws s3 cp $IndexHtml "s3://$FrontendBucket/index.html" `
-        --cache-control "no-cache,no-store,must-revalidate"
+    Invoke-CheckedCommand "aws s3 cp index.html" {
+        aws s3 cp $IndexHtml "s3://$FrontendBucket/index.html" `
+            --cache-control "no-cache,no-store,must-revalidate" `
+            --content-type "text/html; charset=utf-8"
+    }
 
-    aws s3 ls "s3://$FrontendBucket/index.html" | Out-Null
+    Invoke-CheckedCommand "aws s3 verify index.html" {
+        aws s3 ls "s3://$FrontendBucket/index.html" | Out-Null
+    }
 
     if ($CloudFrontDistributionId) {
         Write-Host "Creating CloudFront invalidation for distribution $CloudFrontDistributionId ..."
-        aws cloudfront create-invalidation `
-            --distribution-id $CloudFrontDistributionId `
-            --paths "/index.html" "/"
+        Invoke-CheckedCommand "aws cloudfront create-invalidation" {
+            aws cloudfront create-invalidation `
+                --distribution-id $CloudFrontDistributionId `
+                --paths "/index.html" "/"
+        }
     }
 
     if ($CloudFrontDomain) {
@@ -61,7 +82,7 @@ try {
         Write-Host "CloudFront verification HTTP status: $($Resp.StatusCode)"
     }
 
-    Write-Host "Frontend deployment completed for s3://$FrontendBucket/"
+    Write-Host "Frontend deployment completed successfully for s3://$FrontendBucket/"
 } finally {
     Pop-Location
 }

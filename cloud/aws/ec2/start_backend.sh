@@ -21,6 +21,7 @@ export APP_ENV="${APP_ENV:-production}"
 export DEBUG="${DEBUG:-false}"
 export BACKEND_HOST="${BACKEND_HOST:-0.0.0.0}"
 export BACKEND_PORT="${BACKEND_PORT:-8000}"
+export DOCKER_BIND_HOST="${DOCKER_BIND_HOST:-127.0.0.1}"
 
 if command -v docker >/dev/null 2>&1 && [ "${USE_DOCKER:-true}" = "true" ]; then
   docker build -t multimodal-backend:latest .
@@ -29,7 +30,7 @@ if command -v docker >/dev/null 2>&1 && [ "${USE_DOCKER:-true}" = "true" ]; then
     --name multimodal-backend \
     --restart unless-stopped \
     --env-file "$ENV_FILE" \
-    -p "${BACKEND_PORT}:8000" \
+    -p "${DOCKER_BIND_HOST}:${BACKEND_PORT}:8000" \
     -v "$APP_DIR/datasets:/app/datasets" \
     -v "$APP_DIR/models:/app/models" \
     multimodal-backend:latest
