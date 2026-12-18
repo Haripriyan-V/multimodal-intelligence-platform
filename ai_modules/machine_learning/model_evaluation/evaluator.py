@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import base64
+import io
 from typing import Any, Dict, List, Optional
 
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np
 from sklearn.metrics import (
     accuracy_score,
@@ -127,3 +133,58 @@ def extract_feature_importances(pipeline: Any, top_n: int = 15) -> List[Dict[str
     ]
     paired.sort(key=lambda item: item["importance"], reverse=True)
     return paired[:top_n]
+
+
+def render_ml_performance_chart(
+    task_type: str,
+    y_true: Any = None,
+    y_pred: Any = None,
+    class_labels: Optional[List[str]] = None,
+    cluster_distribution: Optional[Dict[str, int]] = None,
+) -> Optional[str]:
+    """Render an evaluation visualization (confusion matrix, predicted-vs-actual, or cluster counts) to base64 PNG."""
+    fig, ax = plt.subplots(figsize=(6.2, 4.0), dpi=110)
+    try:
+        if task_type == "classification" and y_true is not None and y_pred is not None:
+            cm = confusion_matrix(np.asarray(y_true), np.asarray(y_pred))
+            im = ax.imshow(cm, cmap="Blues")
+            fig.colorbar(im, ax=ax)
+            labels = class_labels if class_labels and len(class_labels) == cm.shape[0] else [str(i) for i in range(cm.shape[0])]
+            ax.set_xticks(range(len(labels)))
+            ax.set_yticks(range(len(labels)))
+            ax.set_xticklabels(labels, rotation=25, ha="right", fontsize=8)
+            ax.set_yticklabels(labels, fontsize=8)
+            for i in range(cm.shape[0]):
+                for j in range(cm.shape[1]):
+                    ax.text(j, i, str(cm[i, j]), ha="center", va="center", color="#111827", fontsize=9)
+            ax.set_xlabel("Predicted")
+            ax.set_ylabel("Actual")
+            ax.set_title("Confusion Matrix (Test Split)")
+        elif task_type == "regression" and y_true is not None and y_pred is not None:
+            yt = np.asarray(y_true, dtype=float)
+            yp = np.asarray(y_pred, dtype=float)
+            ax.scatter(yt, yp, alpha=0.8, color="#2563eb", edgecolors="white")
+            low = float(min(yt.min(), yp.min()))
+            high = float(max(yt.max(), yp.max()))
+            ax.plot([low, high], [low, high], linestyle="--", color="#dc2626", linewidth=1.3, label="Ideal Fit")
+            ax.set_xlabel("Actual Values")
+            ax.set_ylabel("Predicted Values")
+            ax.set_title("Predicted vs Actual (Test Split)")
+            ax.legend(fontsize=8)
+        elif task_type == "clustering" and cluster_distribution:
+            keys = list(cluster_distribution.keys())
+            vals = list(cluster_distribution.values())
+            ax.bar(keys, vals, color="#0969da")
+            ax.set_xlabel("Cluster Label")
+            ax.set_ylabel("Sample Count")
+            ax.set_title("Cluster Size Distribution")
+        else:
+            return None
+
+        fig.tight_layout()
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png")
+        buf.seek(0)
+        return base64.b64encode(buf.read()).decode("utf-8")
+    finally:
+        plt.close(fig)

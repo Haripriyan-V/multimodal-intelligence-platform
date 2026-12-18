@@ -1,4 +1,4 @@
-"""Risk, confidence, and uncertainty assessment for decision support."""
+"""Risk, confidence, and uncertainty assessment for multimodal decision support."""
 
 from __future__ import annotations
 
@@ -9,8 +9,10 @@ def assess_uncertainty_and_risk(
     eda_summary: Optional[Dict[str, Any]] = None,
     model_info: Optional[Dict[str, Any]] = None,
     prediction_result: Optional[Dict[str, Any]] = None,
+    nlp_result: Optional[Dict[str, Any]] = None,
+    vision_result: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Evaluate analytical reliability, model confidence, and explicit limitations."""
+    """Evaluate analytical reliability, model confidence, and explicit limitations across modalities."""
     risk_flags: List[Dict[str, str]] = []
     limitations: List[str] = [
         "Statistical and machine learning outputs reflect patterns in the provided dataset and are not guaranteed future outcomes.",
@@ -88,7 +90,6 @@ def assess_uncertainty_and_risk(
         elif task_type == "clustering":
             sil = metrics.get("silhouette_score")
             if sil is not None:
-                # Map silhouette [-1, 1] -> [0, 1] as heuristic separation score
                 confidence_score = round(max(0.0, min(1.0, (float(sil) + 1.0) / 2.0)), 4)
                 confidence_basis = f"Cluster separation silhouette score ({sil})."
                 if sil < 0.25:
@@ -125,6 +126,41 @@ def assess_uncertainty_and_risk(
                     }
                 )
 
+    if nlp_result and nlp_result.get("sentiment"):
+        sent = nlp_result["sentiment"]
+        if sent.get("label") == "negative":
+            risk_flags.append(
+                {
+                    "category": "negative_text_sentiment",
+                    "severity": "medium",
+                    "detail": (
+                        f"Text analysis indicates negative sentiment (confidence {sent.get('confidence', 'N/A')}) "
+                        "which may signal customer dissatisfaction or market headwinds."
+                    ),
+                }
+            )
+        if sent.get("fallback_reason"):
+            limitations.append(str(sent["fallback_reason"]))
+
+    if vision_result:
+        cls_res = vision_result.get("classification") or {}
+        if cls_res.get("status") == "pretrained_model_required":
+            limitations.append(
+                "Visual semantic labels were skipped because pretrained vision weights were unavailable."
+            )
+        top_preds = cls_res.get("predictions") or []
+        if top_preds and top_preds[0].get("confidence", 1.0) < 0.35:
+            risk_flags.append(
+                {
+                    "category": "low_visual_confidence",
+                    "severity": "medium",
+                    "detail": (
+                        f"Top image classification '{top_preds[0].get('label')}' has low confidence "
+                        f"({top_preds[0].get('confidence')}); review visual evidence manually."
+                    ),
+                }
+            )
+
     overall_risk = "low"
     if any(r["severity"] == "high" for r in risk_flags):
         overall_risk = "high"
@@ -136,5 +172,5 @@ def assess_uncertainty_and_risk(
         "confidence_score": confidence_score,
         "confidence_basis": confidence_basis,
         "risk_flags": risk_flags,
-        "limitations": limitations,
+        "limitations": list(dict.fromkeys(limitations)),
     }

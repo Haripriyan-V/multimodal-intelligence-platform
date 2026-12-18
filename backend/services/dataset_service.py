@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict
 
-from fastapi import UploadFile
+from fastapi import HTTPException, UploadFile
 
 from ai_modules.data_science.data_collection.loader import (
     SUPPORTED_EXTENSIONS,
@@ -15,7 +15,7 @@ from ai_modules.data_science.data_collection.loader import (
     load_dataset_with_metadata,
 )
 from backend.config.settings import Settings
-from backend.database.metadata_store import MetadataStore
+from backend.database.metadata_store import get_metadata_store
 from backend.utils.file_manager import (
     list_available_datasets,
     resolve_dataset_path,
@@ -29,7 +29,7 @@ class DatasetService:
     def __init__(self, settings: Settings):
         self.settings = settings
         self.settings.ensure_directories()
-        self.store = MetadataStore(self.settings.datasets_dir / "metadata_registry.json")
+        self.store = get_metadata_store(self.settings)
 
     async def save_upload(self, file: UploadFile) -> Dict[str, Any]:
         if not file.filename:
@@ -39,12 +39,19 @@ class DatasetService:
         suffix = Path(safe_name).suffix.lower()
         if suffix not in SUPPORTED_EXTENSIONS:
             raise ValueError(
-                f"Unsupported file extension '{suffix}'. Allowed: {sorted(SUPPORTED_EXTENSIONS)}"
+                f"Unsupported file format '{suffix}'. Allowed formats: {', '.join(sorted(SUPPORTED_EXTENSIONS))}"
             )
 
         content = await file.read()
         if not content:
             raise ValueError("Uploaded file is empty.")
+
+        max_bytes = self.settings.max_upload_size_mb * 1024 * 1024
+        if len(content) > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"File exceeds upload size limit of {self.settings.max_upload_size_mb} MB.",
+            )
 
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
         target_name = f"{Path(safe_name).stem}_{timestamp}{suffix}"
@@ -85,6 +92,9 @@ class DatasetService:
         df = load_dataset(path)
         meta = get_dataset_metadata(df, source_name=path.name, preview_rows=max_rows)
         return {"dataset_id": dataset_id, **meta}
+
+    def get_dataset_file_path(self, dataset_id: str) -> Path:
+        return resolve_dataset_path(self.settings.datasets_dir, dataset_id)
 
     def delete_dataset(self, dataset_id: str) -> Dict[str, Any]:
         if dataset_id.startswith("sample:"):

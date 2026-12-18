@@ -27,3 +27,49 @@ export function parseTypedValue(rawValue, isNumeric) {
   }
   return String(rawValue);
 }
+
+export function downloadTextFile(filename, content, mimeType = 'text/plain;charset=utf-8') {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function describeMetricPlainly(key, val) {
+  if (val === null || val === undefined || typeof val !== 'number') return null;
+  const pct = Math.round(val * 100);
+  switch (key) {
+    case 'accuracy':
+      return `Got about ${pct} out of 100 test examples right.`;
+    case 'precision':
+    case 'precision_weighted':
+      return `When predicting a match, it was right about ${pct}% of the time.`;
+    case 'recall':
+    case 'recall_weighted':
+      return `Found about ${pct}% of all actual matches in the test data.`;
+    case 'f1_score':
+    case 'f1_weighted':
+      return `Balanced accuracy score (${pct}%) combining precision and coverage.`;
+    case 'roc_auc':
+      return `Separates categories reliably (${pct}% ranking strength; 100% is ideal).`;
+    case 'r2':
+      return `Explains about ${Math.max(0, Math.round(val * 100))}% of the variation in the numbers.`;
+    case 'mae':
+      return `Average prediction error is around ${formatMetricValue(val)} units.`;
+    case 'rmse':
+      return `Typical prediction error spread is ${formatMetricValue(val)} units.`;
+    case 'silhouette_score':
+      return val >= 0.5
+        ? 'Groups are fairly distinct and well separated.'
+        : val >= 0.25
+          ? 'Groups show moderate separation with some overlap.'
+          : 'Groups overlap closely; consider changing the number of groups.';
+    default:
+      return null;
+  }
+}

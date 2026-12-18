@@ -1,20 +1,23 @@
 # AWS Cloud Infrastructure (`cloud/aws/`)
 
-## Responsibility
+This directory contains all AWS Infrastructure-as-Code templates, IAM least-privilege policies, S3 security configs, EC2 startup/Nginx units, CloudWatch monitoring rules, and step-by-step deployment guides for the **Multimodal Intelligence Platform**.
 
-The `cloud/aws/` directory organizes all Amazon Web Services (AWS) infrastructure definitions, service integrations, security policies, monitoring configurations, and deployment artifacts required to run the **Multimodal Intelligence Platform** reliably in the cloud.
+> **Important:** No AWS resources are provisioned automatically. Review and run commands manually when ready to deploy.
 
 ## Directory Layout
 
-- `iam/` — IAM roles, least-privilege policies, and service permission definitions.
-- `s3/` — Amazon S3 bucket configurations, lifecycle rules, and dataset/model storage layouts.
-- `ec2/` — Compute instance setups, startup scripts, and reverse-proxy/server configurations.
-- `lambda/` — Serverless event-driven handlers and lightweight processing functions.
-- `cloudwatch/` — Log groups, metric filters, dashboards, and operational alarms.
-- `deployment/` — CI/CD deployment manifests, container/application release scripts, and rollout configs.
-- `infrastructure/` — Infrastructure as Code (IaC) templates (e.g., AWS CloudFormation / Terraform).
+- `infrastructure/template.yaml` — CloudFormation template (Private Artifacts S3 bucket with AES256 & Block Public Access, Frontend S3 bucket, EC2 IAM Role & Instance Profile, EC2 Security Group, CloudWatch Log Group).
+- `iam/least-privilege-backend-policy.json` — Scoped S3 (`datasets/*`, `models/*`) and CloudWatch Logs IAM policy.
+- `s3/bucket-policy-example.json` — TLS-only (`aws:SecureTransport: false` deny) bucket policy.
+- `s3/storage_config.py` — `S3ArtifactLayout` & lazy `boto3` `S3StorageClient` with AES256 uploads.
+- `ec2/start_backend.sh` — EC2 startup helper (Docker or virtualenv Uvicorn).
+- `ec2/multimodal-backend.service` — Systemd unit for non-Docker EC2 hosting.
+- `ec2/nginx.conf` — Nginx reverse proxy with 30 MB upload ceiling and 180s timeout for ML/CV workloads.
+- `cloudwatch/monitoring_config.json` — Log group retention, 5xx & ML failure metric filters, and alarm thresholds.
+- `deployment/deployment_architecture.md` — Full cost-conscious deployment runbook, CloudFront OAC guide, health checks, and rollback procedures.
 
-## Intended Future Implementation
+## Related Root & Script Files
 
-- Define reproducible Infrastructure as Code templates for networking, S3 storage, compute, and RDS/PostgreSQL hosting.
-- Configure automated deployment pipelines, IAM least-privilege roles, and centralized CloudWatch observability.
+- `Dockerfile` & `.dockerignore` — Production FastAPI container image.
+- `scripts/deployment/deploy_ec2.sh` — EC2 container build, health-check, and rollback script.
+- `scripts/deployment/deploy_frontend_s3.ps1` & `scripts/deployment/deploy_frontend_s3.sh` — React production build, S3 sync, and CloudFront cache invalidation.

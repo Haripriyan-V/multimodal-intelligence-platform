@@ -9,12 +9,16 @@ from typing import Any, Dict, Optional
 from ai_modules.data_science.data_cleaning.cleaner import clean_dataset
 from ai_modules.data_science.data_collection.loader import dataframe_to_records, load_dataset
 from ai_modules.data_science.exploratory_data_analysis.eda import run_eda
+from ai_modules.data_science.feature_engineering.engineer import (
+    engineer_features,
+    transform_numeric_columns,
+)
 from ai_modules.data_science.visualization.charts import (
     build_eda_chart_bundle,
     render_matplotlib_chart,
 )
 from backend.config.settings import Settings
-from backend.database.metadata_store import MetadataStore
+from backend.database.metadata_store import get_metadata_store
 from backend.utils.file_manager import resolve_dataset_path
 
 
@@ -24,7 +28,7 @@ class AnalysisService:
     def __init__(self, settings: Settings):
         self.settings = settings
         self.settings.ensure_directories()
-        self.store = MetadataStore(self.settings.datasets_dir / "metadata_registry.json")
+        self.store = get_metadata_store(self.settings)
 
     def run_exploratory_analysis(
         self,
@@ -50,6 +54,8 @@ class AnalysisService:
         drop_duplicates: bool = True,
         missing_strategy: str = "auto",
         type_map: Optional[Dict[str, str]] = None,
+        outlier_strategy: Optional[str] = None,
+        fill_value: Any = None,
     ) -> Dict[str, Any]:
         path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
         df = load_dataset(path)
@@ -58,6 +64,8 @@ class AnalysisService:
             drop_duplicates=drop_duplicates,
             missing_strategy=missing_strategy,
             type_map=type_map,
+            outlier_strategy=outlier_strategy,
+            fill_value=fill_value,
         )
 
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
@@ -84,6 +92,41 @@ class AnalysisService:
             "cleaned_dataset_id": cleaned_id,
             "report": report,
             "preview": dataframe_to_records(cleaned_df, max_rows=10),
+        }
+
+    def engineer_dataset_features(
+        self,
+        dataset_id: str,
+        target_column: Optional[str] = None,
+        scaling: str = "standard",
+        encoding: str = "onehot",
+        extract_dates: bool = True,
+        numeric_transform_columns: Optional[list[str]] = None,
+        numeric_transform_method: str = "log1p",
+    ) -> Dict[str, Any]:
+        path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
+        df = load_dataset(path)
+        transform_report = None
+        working = df
+        if numeric_transform_columns:
+            working, transform_report = transform_numeric_columns(
+                working,
+                columns=numeric_transform_columns,
+                method=numeric_transform_method,
+            )
+        engineered_df, feature_names, _, summary = engineer_features(
+            working,
+            target_column=target_column,
+            scaling=scaling,
+            encoding=encoding,
+            extract_dates=extract_dates,
+        )
+        return {
+            "dataset_id": dataset_id,
+            "summary": summary,
+            "numeric_transforms": transform_report,
+            "engineered_feature_names": feature_names[:60],
+            "preview": dataframe_to_records(engineered_df, max_rows=10),
         }
 
     def render_chart(

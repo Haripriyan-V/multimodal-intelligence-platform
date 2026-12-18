@@ -1,0 +1,35 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Version control & caches
+.git
+.gitignore
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Frontend source & build artifacts (hosted separately on S3 + CloudFront)
+frontend/node_modules/
+frontend/dist/
+
+# Local runtime uploads & trained artifacts
+datasets/raw/*
+datasets/processed/*
+datasets/rag_store/*
+datasets/metadata_registry.json
+datasets/*.db
+models/trained/*
+models/model_configs/*
+
+# Docs & test suites
+tests/
+*.log

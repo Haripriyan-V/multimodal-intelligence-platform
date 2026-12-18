@@ -1,9 +1,11 @@
 """Dataset management API routes."""
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi.responses import FileResponse
 
 from backend.api.controllers.dataset_controller import (
     delete_dataset_controller,
+    download_dataset_controller,
     list_datasets_controller,
     preview_dataset_controller,
     upload_dataset_controller,
@@ -39,6 +41,12 @@ def preview_dataset(
     settings: Settings = Depends(get_settings),
 ):
     return preview_dataset_controller(dataset_id=dataset_id, max_rows=max_rows, settings=settings)
+
+
+@router.get("/{dataset_id}/download")
+def download_dataset(dataset_id: str, settings: Settings = Depends(get_settings)):
+    file_path = download_dataset_controller(dataset_id=dataset_id, settings=settings)
+    return FileResponse(path=str(file_path), filename=file_path.name)
 
 
 @router.delete("/{dataset_id}", response_model=MessageResponse)

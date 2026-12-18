@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from functools import lru_cache
 import os
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 from dotenv import load_dotenv
 
@@ -22,7 +21,16 @@ def _parse_bool(value: str | None, default: bool = False) -> bool:
 
 def _parse_origins(raw: str | None) -> List[str]:
     if not raw:
-        return ["http://localhost:3000", "http://localhost:5173"]
+        return [
+            "http://localhost:3000",
+            "http://localhost:5173",
+            "http://localhost:5174",
+            "http://localhost:5175",
+            "http://127.0.0.1:3000",
+            "http://127.0.0.1:5173",
+            "http://127.0.0.1:5174",
+            "http://127.0.0.1:5175",
+        ]
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
@@ -39,8 +47,22 @@ class Settings:
     backend_host: str = field(default_factory=lambda: os.getenv("BACKEND_HOST", "0.0.0.0"))
     backend_port: int = field(default_factory=lambda: int(os.getenv("BACKEND_PORT", "8000")))
     api_v1_prefix: str = field(default_factory=lambda: os.getenv("API_V1_PREFIX", "/api/v1"))
+    secret_key: str = field(
+        default_factory=lambda: os.getenv("SECRET_KEY", "change-me-to-a-secure-random-key")
+    )
+    enable_auth: bool = field(default_factory=lambda: _parse_bool(os.getenv("ENABLE_AUTH"), False))
     allowed_origins: List[str] = field(
         default_factory=lambda: _parse_origins(os.getenv("ALLOWED_ORIGINS"))
+    )
+    max_upload_size_mb: int = field(
+        default_factory=lambda: int(os.getenv("MAX_UPLOAD_SIZE_MB", "25"))
+    )
+
+    storage_backend: str = field(
+        default_factory=lambda: os.getenv("STORAGE_BACKEND", "json").strip().lower()
+    )
+    database_url: str = field(
+        default_factory=lambda: os.getenv("DATABASE_URL", "")
     )
 
     datasets_dir: Path = field(
@@ -54,7 +76,52 @@ class Settings:
     huggingface_api_token: str = field(
         default_factory=lambda: os.getenv("HUGGINGFACE_API_TOKEN", "")
     )
+    gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", ""))
+    gemini_model_name: str = field(
+        default_factory=lambda: os.getenv("GEMINI_MODEL_NAME", "gemini-3.5-flash-lite")
+    )
+    groq_api_key: str = field(default_factory=lambda: os.getenv("GROQ_API_KEY", ""))
+    groq_model_name: str = field(
+        default_factory=lambda: os.getenv("GROQ_MODEL_NAME", "llama-3.3-70b-versatile")
+    )
+    openrouter_api_key: str = field(
+        default_factory=lambda: os.getenv("OPENROUTER_API_KEY", "")
+    )
+    openrouter_model_name: str = field(
+        default_factory=lambda: os.getenv(
+            "OPENROUTER_MODEL_NAME", "meta-llama/llama-3.3-70b-instruct:free"
+        )
+    )
+    ollama_base_url: str = field(default_factory=lambda: os.getenv("OLLAMA_BASE_URL", ""))
+    ollama_model_name: str = field(
+        default_factory=lambda: os.getenv("OLLAMA_MODEL_NAME", "llama3.2")
+    )
     llm_model_name: str = field(default_factory=lambda: os.getenv("LLM_MODEL_NAME", "gpt-4o-mini"))
+    embedding_model_name: str = field(
+        default_factory=lambda: os.getenv(
+            "EMBEDDING_MODEL_NAME", "sentence-transformers/all-MiniLM-L6-v2"
+        )
+    )
+
+    def resolve_llm_credentials(self, provider: str) -> tuple[str, Optional[str]]:
+        """Return (api_key_or_url, model_name) for a supported Generative AI provider."""
+        norm = provider.strip().lower()
+        mapping = {
+            "openai": (self.openai_api_key, self.llm_model_name),
+            "huggingface": (self.huggingface_api_token, None),
+            "gemini": (self.gemini_api_key, self.gemini_model_name),
+            "groq": (self.groq_api_key, self.groq_model_name),
+            "openrouter": (self.openrouter_api_key, self.openrouter_model_name),
+            "ollama": (self.ollama_base_url, self.ollama_model_name),
+        }
+        return mapping.get(norm, ("", None))
+
+    def resolve_fallback_providers(self, primary: str = "openai") -> list[tuple[str, str, Optional[str]]]:
+        """Return ordered candidate (provider, credential, model_name) pairs for provider fallback."""
+        order = ["gemini", "groq", "openrouter", "openai", "huggingface", "ollama"]
+        norm = primary.strip().lower()
+        ordered = [p for p in order if p != norm]
+        return [(p, *self.resolve_llm_credentials(p)) for p in ordered]
 
     aws_region: str = field(default_factory=lambda: os.getenv("AWS_REGION", "us-east-1"))
     aws_s3_bucket_name: str = field(
@@ -76,9 +143,24 @@ class Settings:
             (self.models_dir / sub).mkdir(parents=True, exist_ok=True)
 
 
-@lru_cache(maxsize=1)
+_SETTINGS_CACHE: Optional[tuple[Optional[float], Settings]] = None
+
+
+def _env_mtime() -> Optional[float]:
+    env_file = BASE_DIR / ".env"
+    return env_file.stat().st_mtime if env_file.exists() else None
+
+
 def get_settings() -> Settings:
-    """Return cached application Settings instance."""
-    settings = Settings()
-    settings.ensure_directories()
-    return settings
+    """Return cached Settings instance, automatically refreshing when .env changes."""
+    global _SETTINGS_CACHE
+    mtime = _env_mtime()
+    if _SETTINGS_CACHE is None or _SETTINGS_CACHE[0] != mtime:
+        load_dotenv(BASE_DIR / ".env", override=True)
+        settings = Settings()
+        settings.ensure_directories()
+        _SETTINGS_CACHE = (mtime, settings)
+    return _SETTINGS_CACHE[1]
+
+
+get_settings.cache_clear = lambda: globals().__setitem__("_SETTINGS_CACHE", None)

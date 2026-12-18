@@ -62,3 +62,38 @@ def test_decision_report_baseline_when_minimal_inputs():
     assert report["overall_risk_level"] == "low"
     assert report["recommendations"][0]["id"] == "REC-BASELINE"
     assert len(report["limitations"]) >= 2
+
+
+def test_decision_report_financial_domain_and_multimodal_signals():
+    eda_summary = {
+        "overview": {
+            "rows": 120,
+            "columns": 4,
+            "column_names": ["close_price", "volume", "volatility", "target"],
+            "duplicate_rows": 0,
+        },
+        "missing_values": {"overall_missing_percentage": 0.0, "columns_with_missing": []},
+        "statistical_summary": {
+            "numeric": {
+                "close_price": {"mean": 150.0, "std": 30.0},
+                "volatility": {"mean": 0.25, "std": 0.15},
+            }
+        },
+        "correlations": {"strong_correlations": []},
+        "outliers": {"volatility": {"outlier_count": 4, "outlier_percentage": 3.3}},
+    }
+    nlp_result = {
+        "sentiment": {"label": "negative", "confidence": 0.85, "negative_matches": ["decline", "risk"]},
+        "ner": {"entity_counts": {"ORG": 2}},
+    }
+    report = build_decision_report(
+        dataset_name="market_sample.csv",
+        eda_summary=eda_summary,
+        nlp_result=nlp_result,
+        context_goal="Evaluate market risk",
+    )
+    assert "financial_market_analytics" in report["detected_domains"]
+    assert any("investment advice" in lim.lower() for lim in report["limitations"])
+    rec_ids = {r["id"] for r in report["recommendations"]}
+    assert "REC-NLP-SENTIMENT" in rec_ids
+    assert "REC-DOMAIN-FINANCIAL_MARKET_ANALYTICS" in rec_ids

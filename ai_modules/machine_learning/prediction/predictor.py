@@ -49,7 +49,11 @@ def predict_from_records(
         if missing:
             raise ValueError(f"Record at index {idx} is missing required features: {missing}")
 
-    input_df = pd.DataFrame(list(records))[required_features]
+    input_df = pd.DataFrame(list(records))[required_features].copy()
+    numeric_cols = bundle.get("feature_types", {}).get("numeric", [])
+    for col in numeric_cols:
+        if col in input_df.columns:
+            input_df[col] = pd.to_numeric(input_df[col], errors="coerce")
     pipeline = bundle["pipeline"]
     task_type = bundle["task_type"]
     raw_preds = pipeline.predict(input_df)
@@ -62,6 +66,7 @@ def predict_from_records(
             probabilities = None
 
     class_labels: List[str] | None = bundle.get("class_labels")
+    target_col = bundle.get("target_column") or "target"
     predictions: List[Dict[str, Any]] = []
 
     for idx, pred_val in enumerate(raw_preds):
@@ -76,15 +81,31 @@ def predict_from_records(
             entry["prediction"] = decoded_label
             if probabilities is not None:
                 row_probs = probabilities[idx]
-                entry["confidence"] = round(float(np.max(row_probs)), 4)
+                conf = round(float(np.max(row_probs)), 4)
+                entry["confidence"] = conf
                 if class_labels and len(class_labels) == len(row_probs):
                     entry["class_probabilities"] = {
                         lbl: round(float(p), 4) for lbl, p in zip(class_labels, row_probs)
                     }
+                entry["explanation"] = (
+                    f"Estimated {target_col} category '{decoded_label}' with {round(conf * 100, 1)}% "
+                    "model confidence based on historical training patterns (not a guaranteed outcome)."
+                )
+            else:
+                entry["explanation"] = (
+                    f"Estimated {target_col} category '{decoded_label}' based on historical training patterns."
+                )
         elif task_type == "regression":
-            entry["prediction"] = round(float(pred_val), 4)
+            val = round(float(pred_val), 4)
+            entry["prediction"] = val
+            entry["explanation"] = (
+                f"Estimated numeric {target_col} = {val} based on learned feature relationships "
+                "(historical-pattern estimate, not a guaranteed value)."
+            )
         else:
-            entry["prediction"] = int(pred_val)
+            cluster_id = int(pred_val)
+            entry["prediction"] = cluster_id
+            entry["explanation"] = f"Assigned to Cluster #{cluster_id} based on feature similarity."
 
         predictions.append(entry)
 

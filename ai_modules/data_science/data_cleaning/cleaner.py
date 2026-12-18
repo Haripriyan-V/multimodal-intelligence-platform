@@ -18,6 +18,7 @@ VALID_MISSING_STRATEGIES = {
 }
 
 VALID_TARGET_DTYPES = {"int", "float", "str", "bool", "datetime", "category"}
+VALID_OUTLIER_METHODS = {"cap", "remove"}
 
 
 def detect_missing_values(df: pd.DataFrame) -> Dict[str, Any]:
@@ -233,13 +234,74 @@ def convert_dtypes(
     return converted, applied
 
 
+def handle_outliers_iqr(
+    df: pd.DataFrame,
+    columns: Optional[Sequence[str]] = None,
+    method: str = "cap",
+    factor: float = 1.5,
+) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+    """Cap (winsorize) or remove numeric IQR outliers and return (df, report)."""
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError("Expected a pandas DataFrame.")
+    if df.empty:
+        raise ValueError("Cannot handle outliers on an empty DataFrame.")
+    if method not in VALID_OUTLIER_METHODS:
+        raise ValueError(f"Unsupported outlier method '{method}'. Supported: {sorted(VALID_OUTLIER_METHODS)}")
+    if factor <= 0:
+        raise ValueError("IQR factor must be positive.")
+
+    working = df.copy()
+    target_cols = (
+        [c for c in columns if c in working.columns]
+        if columns is not None
+        else [str(c) for c in working.columns if is_numeric_dtype(working[c]) and working[c].dtype != bool]
+    )
+
+    affected: Dict[str, int] = {}
+    keep_mask = pd.Series(True, index=working.index)
+
+    for col in target_cols:
+        series = working[col]
+        if not is_numeric_dtype(series) or series.dtype == bool:
+            continue
+        clean = series.dropna().astype(float)
+        if len(clean) < 4:
+            continue
+        q1 = float(clean.quantile(0.25))
+        q3 = float(clean.quantile(0.75))
+        iqr = q3 - q1
+        lower = q1 - factor * iqr
+        upper = q3 + factor * iqr
+        outlier_mask = (series < lower) | (series > upper)
+        count = int(outlier_mask.sum())
+        if count > 0:
+            affected[col] = count
+            if method == "cap":
+                working[col] = series.clip(lower=lower, upper=upper)
+            else:
+                keep_mask &= ~outlier_mask.fillna(False)
+
+    if method == "remove":
+        working = working.loc[keep_mask].reset_index(drop=True)
+
+    return working, {
+        "method": method,
+        "factor": factor,
+        "affected_columns": affected,
+        "rows_before": int(df.shape[0]),
+        "rows_after": int(working.shape[0]),
+    }
+
+
 def clean_dataset(
     df: pd.DataFrame,
     drop_duplicates: bool = True,
     missing_strategy: str = "auto",
     type_map: Optional[Dict[str, str]] = None,
+    outlier_strategy: Optional[str] = None,
+    fill_value: Any = None,
 ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
-    """Run an end-to-end cleaning pipeline (type conversion, deduplication, imputation)."""
+    """Run an end-to-end cleaning pipeline (type conversion, deduplication, imputation, optional outliers)."""
     working = df.copy()
     conversion_report: Dict[str, str] = {}
     if type_map:
@@ -249,7 +311,13 @@ def clean_dataset(
     if drop_duplicates:
         working, duplicates_removed = remove_duplicates(working)
 
-    working, missing_report = handle_missing_values(working, strategy=missing_strategy)
+    working, missing_report = handle_missing_values(
+        working, strategy=missing_strategy, fill_value=fill_value
+    )
+
+    outlier_report: Optional[Dict[str, Any]] = None
+    if outlier_strategy:
+        working, outlier_report = handle_outliers_iqr(working, method=outlier_strategy)
 
     report = {
         "rows_before": int(df.shape[0]),
@@ -259,5 +327,6 @@ def clean_dataset(
         "duplicates_removed": duplicates_removed,
         "type_conversions": conversion_report,
         "missing_handling": missing_report,
+        "outlier_handling": outlier_report,
     }
     return working, report

@@ -6,8 +6,10 @@ import pytest
 
 from ai_modules.data_science import load_dataset
 from ai_modules.machine_learning import (
+    compare_models,
     list_saved_models,
     predict_from_records,
+    suggest_task_for_target,
     train_model,
 )
 
@@ -143,3 +145,42 @@ def test_prediction_missing_feature_raises(tmp_path: Path):
             records=[{"area_sqft": 1200}],
             models_dir=tmp_path,
         )
+
+
+def test_target_suitability_tuning_comparison_and_chart(tmp_path: Path):
+    housing_df = load_dataset(HOUSING_SAMPLE)
+    suggestion = suggest_task_for_target(housing_df, "property_price")
+    assert suggestion["recommended_task"] == "regression"
+
+    with pytest.raises(ValueError, match="unsuitable for classification"):
+        train_model(
+            df=housing_df,
+            task_type="classification",
+            algorithm="random_forest",
+            target_column="property_price",
+            models_dir=tmp_path,
+        )
+
+    churn_df = load_dataset(CHURN_SAMPLE)
+    tuned = train_model(
+        df=churn_df,
+        task_type="classification",
+        algorithm="logistic_regression",
+        target_column="churn",
+        tune_hyperparameters=True,
+        models_dir=tmp_path,
+    )
+    assert tuned["tuned"] is True
+    assert tuned["best_params"] is not None
+    assert tuned["performance_chart_base64"] is not None
+
+    comp = compare_models(
+        df=housing_df,
+        task_type="regression",
+        target_column="property_price",
+        algorithms=["linear_regression", "ridge"],
+        models_dir=tmp_path,
+    )
+    assert len(comp["comparison"]) == 2
+    assert comp["comparison"][0]["rank"] == 1
+    assert comp["best_model"]["performance_chart_base64"] is not None

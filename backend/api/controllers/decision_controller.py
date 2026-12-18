@@ -19,4 +19,7 @@ def generate_decision_report_controller(
         model_id=payload.model_id,
         prediction_records=payload.prediction_records,
         context_goal=payload.context_goal,
+        nlp_result=payload.nlp_result,
+        vision_result=payload.vision_result,
+        model_comparison=payload.model_comparison,
     )

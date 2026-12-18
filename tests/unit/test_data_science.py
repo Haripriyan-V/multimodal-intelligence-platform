@@ -16,11 +16,13 @@ from ai_modules.data_science import (
     detect_missing_values,
     engineer_features,
     handle_missing_values,
+    handle_outliers_iqr,
     load_dataset,
     load_dataset_with_metadata,
     remove_duplicates,
     render_matplotlib_chart,
     run_eda,
+    transform_numeric_columns,
     validate_dataframe,
 )
 
@@ -139,3 +141,23 @@ def test_feature_engineering(sample_df: pd.DataFrame):
     assert "score" in transformed.columns
     assert summary["engineered_feature_count"] == len(feat_names)
     assert len(summary["created_date_features"]) == 4
+
+
+def test_outlier_handling_numeric_transforms_and_analytical_summary():
+    df = pd.DataFrame(
+        {
+            "metric": [10.0, 12.0, 11.0, 13.0, 12.5, 11.5, 250.0],
+            "category": ["x", "y", "x", "y", "x", "y", "x"],
+        }
+    )
+    capped_df, cap_report = handle_outliers_iqr(df, method="cap")
+    assert cap_report["affected_columns"]["metric"] == 1
+    assert capped_df["metric"].max() < 250.0
+
+    transformed_df, tf_report = transform_numeric_columns(capped_df, ["metric"], method="log1p")
+    assert "metric_log1p" in transformed_df.columns
+    assert tf_report["method"] == "log1p"
+
+    eda = run_eda(df)
+    assert "analytical_summary" in eda
+    assert len(eda["analytical_summary"]["key_findings"]) >= 2

@@ -30,3 +30,8 @@ def preview_dataset_controller(
 def delete_dataset_controller(dataset_id: str, settings: Settings) -> Dict[str, Any]:
     service = DatasetService(settings)
     return service.delete_dataset(dataset_id=dataset_id)
+
+
+def download_dataset_controller(dataset_id: str, settings: Settings):
+    service = DatasetService(settings)
+    return service.get_dataset_file_path(dataset_id=dataset_id)

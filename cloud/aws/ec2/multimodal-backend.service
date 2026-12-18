@@ -1,0 +1,17 @@
+[Unit]
+Description=Multimodal Intelligence Platform FastAPI Backend
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/multimodal-intelligence-platform
+EnvironmentFile=/opt/multimodal-intelligence-platform/.env
+ExecStart=/opt/multimodal-intelligence-platform/.venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

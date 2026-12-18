@@ -30,6 +30,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(root_health_router)
     app.include_router(api_router, prefix=resolved_settings.api_v1_prefix)
+
+    @app.get("/", tags=["Root"])
+    def root_info():
+        return {
+            "status": "ok",
+            "app_name": resolved_settings.app_name,
+            "version": "0.5.0",
+            "api_v1_prefix": resolved_settings.api_v1_prefix,
+            "health_url": f"{resolved_settings.api_v1_prefix}/health",
+            "docs_url": "/docs",
+        }
+
     return app
 
 

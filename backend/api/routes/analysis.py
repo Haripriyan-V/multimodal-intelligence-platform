@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 from backend.api.controllers.analysis_controller import (
     clean_dataset_controller,
     eda_controller,
+    engineer_features_controller,
     render_chart_controller,
 )
 from backend.api.schemas.analysis import (
@@ -12,6 +13,7 @@ from backend.api.schemas.analysis import (
     CleanDatasetResponse,
     EDARequest,
     EDAResponse,
+    FeatureEngineeringRequest,
     RenderChartRequest,
     RenderChartResponse,
 )
@@ -34,6 +36,14 @@ def clean_dataset_endpoint(
     settings: Settings = Depends(get_settings),
 ):
     return clean_dataset_controller(payload=payload, settings=settings)
+
+
+@router.post("/engineer")
+def engineer_features_endpoint(
+    payload: FeatureEngineeringRequest,
+    settings: Settings = Depends(get_settings),
+):
+    return engineer_features_controller(payload=payload, settings=settings)
 
 
 @router.post("/chart", response_model=RenderChartResponse)

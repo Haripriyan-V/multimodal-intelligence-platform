@@ -17,6 +17,7 @@ class TrainModelRequest(BaseModel):
     encoding: Literal["onehot", "ordinal"] = "onehot"
     model_name: Optional[str] = None
     hyperparams: Optional[Dict[str, Any]] = None
+    tune_hyperparameters: bool = False
 
 
 class TrainModelResponse(BaseModel):
@@ -33,8 +34,39 @@ class TrainModelResponse(BaseModel):
     test_samples: int
     test_size: float
     supports_out_of_sample_prediction: bool
+    tuned: bool = False
+    best_params: Optional[Dict[str, Any]] = None
+    best_cv_score: Optional[float] = None
     metrics: Dict[str, Any]
     feature_importances: List[Dict[str, Any]]
+    performance_chart_base64: Optional[str] = None
+
+
+class CompareModelsRequest(BaseModel):
+    dataset_id: str = Field(..., min_length=1)
+    task_type: Literal["classification", "regression", "clustering"]
+    target_column: Optional[str] = None
+    algorithms: Optional[List[str]] = None
+    test_size: float = Field(default=0.2, ge=0.05, le=0.5)
+    n_clusters: int = Field(default=3, ge=2, le=20)
+    tune_hyperparameters: bool = False
+
+
+class CompareModelsResponse(BaseModel):
+    task_type: str
+    target_column: Optional[str] = None
+    best_model_id: str
+    best_algorithm: str
+    best_model: TrainModelResponse
+    comparison: List[Dict[str, Any]]
+    errors: List[Dict[str, str]] = Field(default_factory=list)
+
+
+class SuggestTaskResponse(BaseModel):
+    target_column: str
+    recommended_task: str
+    nunique: int
+    reason: str
 
 
 class ModelListResponse(BaseModel):

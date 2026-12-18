@@ -10,8 +10,10 @@ from ai_modules.machine_learning import (
     CLASSIFICATION_ALGORITHMS,
     CLUSTERING_ALGORITHMS,
     REGRESSION_ALGORITHMS,
+    compare_models,
     list_saved_models,
     predict_from_records,
+    suggest_task_for_target,
     train_model,
 )
 from backend.config.settings import Settings
@@ -47,6 +49,7 @@ class MLService:
         encoding: str = "onehot",
         model_name: Optional[str] = None,
         hyperparams: Optional[Dict[str, Any]] = None,
+        tune_hyperparameters: bool = False,
     ) -> Dict[str, Any]:
         path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
         df = load_dataset(path)
@@ -64,7 +67,36 @@ class MLService:
             models_dir=self.settings.models_dir,
             model_name=model_name,
             hyperparams=hyperparams,
+            tune_hyperparameters=tune_hyperparameters,
         )
+
+    def compare(
+        self,
+        dataset_id: str,
+        task_type: str,
+        target_column: Optional[str] = None,
+        algorithms: Optional[List[str]] = None,
+        test_size: float = 0.2,
+        n_clusters: int = 3,
+        tune_hyperparameters: bool = False,
+    ) -> Dict[str, Any]:
+        path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
+        df = load_dataset(path)
+        return compare_models(
+            df=df,
+            task_type=task_type,
+            target_column=target_column,
+            algorithms=algorithms,
+            test_size=test_size,
+            n_clusters=n_clusters,
+            models_dir=self.settings.models_dir,
+            tune_hyperparameters=tune_hyperparameters,
+        )
+
+    def suggest_task(self, dataset_id: str, target_column: str) -> Dict[str, Any]:
+        path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
+        df = load_dataset(path)
+        return suggest_task_for_target(df=df, target_column=target_column)
 
     def list_models(self) -> Dict[str, Any]:
         models = list_saved_models(models_dir=self.settings.models_dir)

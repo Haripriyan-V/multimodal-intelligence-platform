@@ -5,6 +5,7 @@ from ai_modules.data_science.data_cleaning.cleaner import (
     convert_dtypes,
     detect_missing_values,
     handle_missing_values,
+    handle_outliers_iqr,
     remove_duplicates,
 )
 from ai_modules.data_science.data_collection.loader import (
@@ -17,6 +18,7 @@ from ai_modules.data_science.exploratory_data_analysis.eda import (
     compute_correlation_analysis,
     compute_statistical_summary,
     detect_outliers_iqr,
+    generate_analytical_summary,
     run_eda,
 )
 from ai_modules.data_science.feature_engineering.engineer import (
@@ -24,6 +26,7 @@ from ai_modules.data_science.feature_engineering.engineer import (
     engineer_features,
     extract_datetime_features,
     infer_feature_types,
+    transform_numeric_columns,
 )
 from ai_modules.data_science.visualization.charts import (
     build_categorical_bar_data,
@@ -40,12 +43,14 @@ __all__ = [
     "get_dataset_metadata",
     "detect_missing_values",
     "handle_missing_values",
+    "handle_outliers_iqr",
     "remove_duplicates",
     "convert_dtypes",
     "clean_dataset",
     "compute_statistical_summary",
     "compute_correlation_analysis",
     "detect_outliers_iqr",
+    "generate_analytical_summary",
     "run_eda",
     "build_histogram_data",
     "build_categorical_bar_data",
@@ -56,4 +61,5 @@ __all__ = [
     "extract_datetime_features",
     "build_preprocessing_pipeline",
     "engineer_features",
+    "transform_numeric_columns",
 ]

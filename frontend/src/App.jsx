@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { PlatformProvider } from './context/PlatformContext';
 import DashboardLayout from './layouts/DashboardLayout';
 import OverviewPage from './pages/OverviewPage';
+import MultimodalPage from './pages/MultimodalPage';
 import DataSciencePage from './pages/DataSciencePage';
 import MachineLearningPage from './pages/MachineLearningPage';
 import DecisionSupportPage from './pages/DecisionSupportPage';
@@ -16,6 +17,8 @@ export default function App() {
     switch (activeTab) {
       case 'overview':
         return <OverviewPage onNavigate={setActiveTab} />;
+      case 'multimodal':
+        return <MultimodalPage />;
       case 'data-science':
         return <DataSciencePage />;
       case 'machine-learning':

@@ -4,13 +4,19 @@ from __future__ import annotations
 
 from typing import Any, Dict
 
-from backend.api.schemas.ml import PredictRequest, TrainModelRequest
+from backend.api.schemas.ml import CompareModelsRequest, PredictRequest, TrainModelRequest
 from backend.config.settings import Settings
 from backend.services.ml_service import MLService
 
 
 def get_algorithms_controller() -> Dict[str, Any]:
     return MLService.get_supported_algorithms()
+
+
+def suggest_task_controller(
+    dataset_id: str, target_column: str, settings: Settings
+) -> Dict[str, Any]:
+    return MLService(settings).suggest_task(dataset_id=dataset_id, target_column=target_column)
 
 
 def train_model_controller(payload: TrainModelRequest, settings: Settings) -> Dict[str, Any]:
@@ -28,6 +34,19 @@ def train_model_controller(payload: TrainModelRequest, settings: Settings) -> Di
         encoding=payload.encoding,
         model_name=payload.model_name,
         hyperparams=payload.hyperparams,
+        tune_hyperparameters=payload.tune_hyperparameters,
+    )
+
+
+def compare_models_controller(payload: CompareModelsRequest, settings: Settings) -> Dict[str, Any]:
+    return MLService(settings).compare(
+        dataset_id=payload.dataset_id,
+        task_type=payload.task_type,
+        target_column=payload.target_column,
+        algorithms=payload.algorithms,
+        test_size=payload.test_size,
+        n_clusters=payload.n_clusters,
+        tune_hyperparameters=payload.tune_hyperparameters,
     )
 
 

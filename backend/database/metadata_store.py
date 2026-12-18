@@ -1,11 +1,17 @@
-"""Lightweight JSON metadata registry (PostgreSQL-ready abstraction for v1)."""
+"""Metadata persistence abstraction supporting JSON storage and SQLAlchemy (PostgreSQL/SQLite)."""
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import logging
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
+
+if TYPE_CHECKING:
+    from backend.config.settings import Settings
+
+logger = logging.getLogger("multimodal_platform.database")
 
 
 class MetadataStore:
@@ -64,3 +70,20 @@ class MetadataStore:
 
     def list_decision_reports(self) -> List[Dict[str, Any]]:
         return self._read().get("decision_reports", [])
+
+
+def get_metadata_store(settings: "Settings"):
+    """Return configured MetadataStore (JSON default, or SQLAlchemy PostgreSQL/SQLite when enabled)."""
+    backend = (getattr(settings, "storage_backend", "json") or "json").strip().lower()
+    if backend in {"database", "postgres", "postgresql", "sqlite", "sqlalchemy"}:
+        from backend.database.sql_store import SqlMetadataStore
+
+        db_url = (getattr(settings, "database_url", "") or "").strip()
+        if not db_url:
+            db_url = f"sqlite:///{(settings.datasets_dir / 'platform_metadata.db').as_posix()}"
+        try:
+            return SqlMetadataStore(db_url)
+        except Exception as exc:
+            logger.warning("SQL metadata store initialization failed (%s); falling back to JSON store.", exc)
+
+    return MetadataStore(settings.datasets_dir / "metadata_registry.json")

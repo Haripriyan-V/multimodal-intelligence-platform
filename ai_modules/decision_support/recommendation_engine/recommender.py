@@ -1,4 +1,4 @@
-"""Rule-based recommendation engine grounded in EDA and ML evidence."""
+"""Rule-based recommendation engine grounded in EDA, ML, NLP, Vision, and domain evidence."""
 
 from __future__ import annotations
 
@@ -10,8 +10,12 @@ def generate_recommendations(
     model_info: Optional[Dict[str, Any]] = None,
     prediction_result: Optional[Dict[str, Any]] = None,
     context_goal: Optional[str] = None,
+    nlp_result: Optional[Dict[str, Any]] = None,
+    vision_result: Optional[Dict[str, Any]] = None,
+    domain_analysis: Optional[Dict[str, Any]] = None,
+    model_comparison: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
-    """Generate prioritized, evidence-backed rule-based recommendations."""
+    """Generate prioritized, evidence-backed rule-based recommendations across modalities."""
     recommendations: List[Dict[str, Any]] = []
 
     if eda_summary:
@@ -63,8 +67,8 @@ def generate_recommendations(
                     "category": "statistical_insight",
                     "title": "Review Extreme Values in Skewed Numeric Features",
                     "action": (
-                        f"Inspect IQR outliers in {', '.join(high_outlier_cols[:4])}; consider robust scaling "
-                        "or winsorization before linear modeling."
+                        f"Inspect IQR outliers in {', '.join(high_outlier_cols[:4])}; consider IQR capping "
+                        "or log transformation before linear modeling."
                     ),
                     "evidence": {col: outliers[col] for col in high_outlier_cols[:4]},
                 }
@@ -86,6 +90,21 @@ def generate_recommendations(
                     "evidence": {"top_correlations": strong_corrs[:3]},
                 }
             )
+
+    if model_comparison and model_comparison.get("summary"):
+        recommendations.append(
+            {
+                "id": "REC-ML-COMPARE",
+                "priority": "medium",
+                "category": "model_selection",
+                "title": "Adopt Top-Ranked Model from Benchmark Comparison",
+                "action": model_comparison["summary"],
+                "evidence": {
+                    "best_model_id": model_comparison.get("best_model_id"),
+                    "best_algorithm": model_comparison.get("best_algorithm"),
+                },
+            }
+        )
 
     if model_info:
         task = model_info.get("task_type")
@@ -119,7 +138,7 @@ def generate_recommendations(
                     "title": "Improve Classification Discriminative Power",
                     "action": (
                         f"Current weighted F1 ({metrics.get('f1_weighted')}) is below 0.75. "
-                        "Collect additional labeled samples, tune hyperparameters, or compare Gradient Boosting."
+                        "Collect additional labeled samples, enable GridSearchCV tuning, or compare Gradient Boosting."
                     ),
                     "evidence": metrics,
                 }
@@ -178,16 +197,96 @@ def generate_recommendations(
                 }
             )
 
+    if nlp_result:
+        sent = nlp_result.get("sentiment") or {}
+        if sent.get("label") == "negative":
+            recommendations.append(
+                {
+                    "id": "REC-NLP-SENTIMENT",
+                    "priority": "high",
+                    "category": "textual_intelligence",
+                    "title": "Investigate Negative Sentiment Drivers in Text Input",
+                    "action": (
+                        f"Text sentiment is negative (confidence {sent.get('confidence')}). "
+                        "Cross-reference negative keywords and extracted entities against tabular KPIs."
+                    ),
+                    "evidence": {
+                        "negative_matches": sent.get("negative_matches", [])[:8],
+                        "entity_counts": nlp_result.get("ner", {}).get("entity_counts"),
+                    },
+                }
+            )
+        elif sent.get("label") == "positive":
+            recommendations.append(
+                {
+                    "id": "REC-NLP-POSITIVE",
+                    "priority": "low",
+                    "category": "textual_intelligence",
+                    "title": "Monitor Positive Textual Themes & Named Entities",
+                    "action": (
+                        f"Text sentiment is positive (confidence {sent.get('confidence')}). "
+                        "Preserve positive operational drivers identified in extracted keywords."
+                    ),
+                    "evidence": {"positive_matches": sent.get("positive_matches", [])[:8]},
+                }
+            )
+
+    if vision_result:
+        det = vision_result.get("object_detection") or {}
+        cls_res = vision_result.get("classification") or {}
+        if det.get("detection_count", 0) > 0:
+            recommendations.append(
+                {
+                    "id": "REC-CV-OBJECTS",
+                    "priority": "medium",
+                    "category": "visual_intelligence",
+                    "title": "Incorporate Detected Visual Objects into Context Review",
+                    "action": (
+                        f"Object detection identified {det['detection_count']} object(s): "
+                        f"{det.get('class_counts', {})}."
+                    ),
+                    "evidence": {"class_counts": det.get("class_counts")},
+                }
+            )
+        elif cls_res.get("predictions"):
+            top_v = cls_res["predictions"][0]
+            recommendations.append(
+                {
+                    "id": "REC-CV-CLASS",
+                    "priority": "medium",
+                    "category": "visual_intelligence",
+                    "title": "Validate Top Visual Classification Category",
+                    "action": (
+                        f"Top visual category predicted as '{top_v['label']}' "
+                        f"(confidence {top_v['confidence']}). Verify domain alignment."
+                    ),
+                    "evidence": {"top_predictions": cls_res["predictions"][:3]},
+                }
+            )
+
+    for insight in (domain_analysis or {}).get("insights", []):
+        if insight.get("domain") in {"financial_market_analytics", "business_intelligence"}:
+            recommendations.append(
+                {
+                    "id": f"REC-DOMAIN-{insight['domain'].upper()}",
+                    "priority": "medium",
+                    "category": insight["domain"],
+                    "title": insight["title"],
+                    "action": insight["detail"],
+                    "evidence": insight.get("evidence", {}),
+                }
+            )
+
     if not recommendations:
         recommendations.append(
             {
                 "id": "REC-BASELINE",
                 "priority": "low",
                 "category": "workflow",
-                "title": "Supply Dataset EDA or Trained Model Outputs for Deeper Synthesis",
+                "title": "Supply Dataset EDA, Model Outputs, Text, or Visual Inputs for Deeper Synthesis",
                 "action": (
-                    "Run Exploratory Data Analysis and train/apply an ML model to unlock "
-                    "quantitative feature-driver and risk recommendations."
+                    "Run Exploratory Data Analysis, train an ML model, or attach NLP/Vision inputs "
+                    "to unlock quantitative recommendations."
                     + (f" Current goal: {context_goal}" if context_goal else "")
                 ),
                 "evidence": {},

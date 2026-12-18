@@ -169,6 +169,68 @@ def detect_outliers_iqr(df: pd.DataFrame, factor: float = 1.5) -> Dict[str, Dict
     return results
 
 
+def generate_analytical_summary(eda_report: Dict[str, Any]) -> Dict[str, Any]:
+    """Generate factual, data-driven narrative summaries from an EDA report."""
+    overview = eda_report.get("overview", {})
+    missing = eda_report.get("missing_values", {})
+    stats = eda_report.get("statistical_summary", {})
+    corrs = eda_report.get("correlations", {}).get("strong_correlations", [])
+    outliers = eda_report.get("outliers", {})
+
+    rows = overview.get("rows", 0)
+    cols = overview.get("columns", 0)
+    num_cols = overview.get("numeric_columns", [])
+    cat_cols = overview.get("categorical_columns", [])
+    dup_rows = overview.get("duplicate_rows", 0)
+    missing_pct = missing.get("overall_missing_percentage", 0.0)
+    cols_missing = missing.get("columns_with_missing", [])
+
+    highlights: List[str] = [
+        f"Dataset contains {rows} rows and {cols} columns ({len(num_cols)} numeric, {len(cat_cols)} categorical/text)."
+    ]
+
+    if missing_pct > 0:
+        highlights.append(
+            f"Missing data detected: {missing.get('total_missing', 0)} cells ({missing_pct}%) across {', '.join(cols_missing[:5])}."
+        )
+    else:
+        highlights.append("No missing values were detected across any column.")
+
+    if dup_rows > 0:
+        highlights.append(f"Found {dup_rows} duplicate row(s) recommended for deduplication.")
+
+    if corrs:
+        top = corrs[0]
+        highlights.append(
+            f"Strongest correlation: '{top['feature_a']}' vs '{top['feature_b']}' (r = {top['correlation']}, {top['direction']})."
+        )
+
+    skewed = [
+        (col, info["skewness"])
+        for col, info in stats.get("numeric", {}).items()
+        if info.get("skewness") is not None and abs(info["skewness"]) >= 1.0
+    ]
+    if skewed:
+        skewed.sort(key=lambda x: abs(x[1]), reverse=True)
+        col_s, val_s = skewed[0]
+        highlights.append(f"Notable skewness in '{col_s}' (skewness = {val_s}).")
+
+    outlier_cols = [
+        (col, info["outlier_count"])
+        for col, info in outliers.items()
+        if info.get("outlier_count", 0) > 0
+    ]
+    if outlier_cols:
+        outlier_cols.sort(key=lambda x: x[1], reverse=True)
+        col_o, cnt_o = outlier_cols[0]
+        highlights.append(f"Highest IQR outlier count in '{col_o}' ({cnt_o} outlier value(s)).")
+
+    return {
+        "headline": highlights[0],
+        "key_findings": highlights,
+    }
+
+
 def run_eda(df: pd.DataFrame, correlation_method: str = "pearson") -> Dict[str, Any]:
     """Run full Exploratory Data Analysis on a validated DataFrame."""
     validate_dataframe(df)
@@ -177,7 +239,7 @@ def run_eda(df: pd.DataFrame, correlation_method: str = "pearson") -> Dict[str, 
     correlations = compute_correlation_analysis(df, method=correlation_method)
     outliers = detect_outliers_iqr(df)
 
-    return {
+    report = {
         "overview": {
             "rows": int(df.shape[0]),
             "columns": int(df.shape[1]),
@@ -193,3 +255,5 @@ def run_eda(df: pd.DataFrame, correlation_method: str = "pearson") -> Dict[str, 
         "outliers": outliers,
         "preview": dataframe_to_records(df, max_rows=10),
     }
+    report["analytical_summary"] = generate_analytical_summary(report)
+    return report

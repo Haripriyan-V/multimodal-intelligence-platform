@@ -1,8 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { Brain, Play, Send } from 'lucide-react';
+import { BarChart3, Brain, Download, Loader2, Play, Send } from 'lucide-react';
 import { api } from '../services/api';
 import { usePlatform } from '../hooks/usePlatform';
-import { formatLabel, formatMetricValue, parseTypedValue } from '../utils/formatters';
+import {
+  describeMetricPlainly,
+  downloadTextFile,
+  formatLabel,
+  formatMetricValue,
+  parseTypedValue,
+} from '../utils/formatters';
+import {
+  AdvancedSection,
+  EmptyHint,
+  ErrorBanner,
+  ModuleCard,
+  PageIntro,
+  PlainSummaryBox,
+} from '../components/SimpleUi';
+
+const GOAL_HELP = {
+  classification:
+    'Classification: Automatically place new information into the right category (e.g., whether a customer will stay or leave).',
+  regression:
+    'Regression: Estimate a numeric value from patterns (e.g., predicting a house price or monthly spend).',
+  clustering:
+    'Clustering: Automatically group similar rows together when there is no label column to predict.',
+};
 
 export default function MachineLearningPage() {
   const {
@@ -25,10 +48,14 @@ export default function MachineLearningPage() {
   const [taskType, setTaskType] = useState('classification');
   const [algorithm, setAlgorithm] = useState('random_forest');
   const [targetColumn, setTargetColumn] = useState('');
+  const [taskHint, setTaskHint] = useState(null);
   const [testSize, setTestSize] = useState(0.2);
   const [nClusters, setNClusters] = useState(3);
+  const [tuneHyperparams, setTuneHyperparams] = useState(false);
   const [training, setTraining] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const [trainResult, setTrainResult] = useState(null);
+  const [comparisonResult, setComparisonResult] = useState(null);
   const [trainError, setTrainError] = useState('');
 
   const [formValues, setFormValues] = useState({});
@@ -57,6 +84,28 @@ export default function MachineLearningPage() {
     }
   }, [previewData, targetColumn]);
 
+  useEffect(() => {
+    if (!selectedDatasetId || !targetColumn || taskType === 'clustering') {
+      setTaskHint(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .suggestMlTask(selectedDatasetId, targetColumn)
+      .then((res) => {
+        if (!cancelled) {
+          setTaskHint(res);
+          setTaskType(res.recommended_task);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setTaskHint(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedDatasetId, targetColumn]);
+
   const activeModel = models.find((m) => m.model_id === selectedModelId) || trainResult;
 
   useEffect(() => {
@@ -64,7 +113,8 @@ export default function MachineLearningPage() {
     const sampleRow = previewData?.preview?.[0] || {};
     const next = {};
     activeModel.feature_columns.forEach((feat) => {
-      next[feat] = sampleRow[feat] !== undefined && sampleRow[feat] !== null ? String(sampleRow[feat]) : '';
+      next[feat] =
+        sampleRow[feat] !== undefined && sampleRow[feat] !== null ? String(sampleRow[feat]) : '';
     });
     setFormValues(next);
   }, [activeModel?.model_id, previewData]);
@@ -82,6 +132,7 @@ export default function MachineLearningPage() {
         target_column: taskType === 'clustering' ? null : targetColumn,
         test_size: Number(testSize),
         n_clusters: Number(nClusters),
+        tune_hyperparameters: tuneHyperparams,
       });
       setTrainResult(res);
       await refreshModels();
@@ -90,6 +141,30 @@ export default function MachineLearningPage() {
       setTrainError(err.message);
     } finally {
       setTraining(false);
+    }
+  };
+
+  const handleCompare = async () => {
+    if (!selectedDatasetId) return;
+    setTrainError('');
+    setComparing(true);
+    try {
+      const res = await api.compareModels({
+        dataset_id: selectedDatasetId,
+        task_type: taskType,
+        target_column: taskType === 'clustering' ? null : targetColumn,
+        test_size: Number(testSize),
+        n_clusters: Number(nClusters),
+        tune_hyperparameters: tuneHyperparams,
+      });
+      setComparisonResult(res);
+      setTrainResult(res.best_model);
+      await refreshModels();
+      setSelectedModelId(res.best_model_id);
+    } catch (err) {
+      setTrainError(err.message);
+    } finally {
+      setComparing(false);
     }
   };
 
@@ -117,170 +192,327 @@ export default function MachineLearningPage() {
     }
   };
 
+  const handleDownloadModelSummary = () => {
+    if (!activeModel) return;
+    const lines = [
+      `Model Summary: ${activeModel.model_id}`,
+      `Goal: ${activeModel.task_type}`,
+      `Algorithm: ${formatLabel(activeModel.algorithm)}`,
+      `Target Column: ${activeModel.target_column || 'None (Clustering)'}`,
+      `Training Rows: ${activeModel.train_samples} | Test Rows: ${activeModel.test_samples}`,
+      '',
+      'Evaluation Metrics:',
+      ...Object.entries(activeModel.metrics || {}).map(
+        ([k, v]) =>
+          `- ${formatLabel(k)}: ${formatMetricValue(v)}${
+            describeMetricPlainly(k, v) ? ` (${describeMetricPlainly(k, v)})` : ''
+          }`
+      ),
+    ];
+    downloadTextFile(`${activeModel.model_id}_summary.txt`, lines.join('\n'));
+  };
+
   const columns = previewData?.column_names || [];
+  const activeMetricsList = activeModel
+    ? Object.entries(activeModel.metrics || {}).filter(
+        ([, val]) => typeof val === 'number' || val === null
+      )
+    : [];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-white">Machine Learning Studio</h2>
-        <p className="text-xs text-slate-400 mt-1">
-          Train leakage-free Scikit-learn pipelines, evaluate holdout metrics, and run real-time predictions.
-        </p>
-      </div>
+      <PageIntro
+        moduleId="machine-learning"
+        icon={Brain}
+        badge="Machine Learning Studio"
+        title="Make Predictions (Machine Learning)"
+        description="Teach a model from historical examples in your spreadsheet so it can classify new records, forecast numbers, or discover natural groups."
+        example="Pick a customer spreadsheet, select 'churn' as the target column, and compare algorithms to see which predicts best."
+        helpText="Choose a spreadsheet and prediction goal below."
+        guide={{
+          what: 'Automated Scikit-learn training, comparison, evaluation, and prediction.',
+          why: 'Reveals which factors drive outcomes and estimates values for new inputs.',
+          input: 'Any uploaded or sample spreadsheet plus the column you want to predict.',
+          process: 'Splits train/test rows without leakage, fits pipelines, and computes real metrics.',
+          result: 'View honest test scores, feature importance, charts, and try live predictions.',
+        }}
+      />
 
-      <form
-        onSubmit={handleTrain}
-        className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4"
-      >
-        <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-          <Brain className="w-4 h-4 text-purple-400" />
-          Model Training Configuration
-        </h3>
+      {datasets.length === 0 ? (
+        <EmptyHint
+          title="No spreadsheet available yet"
+          description="Go to Data Science first to upload a CSV or Excel spreadsheet before teaching a prediction model."
+        />
+      ) : (
+        <form onSubmit={handleTrain}>
+          <ModuleCard
+            moduleId="machine-learning"
+            icon={Brain}
+            title="1. Model Training — Classification, Regression & Clustering"
+            subtitle="Select your spreadsheet, prediction type, and target column."
+          >
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="block text-xs font-medium text-slate-800 mb-1">
+                    Spreadsheet to Learn From
+                  </label>
+                  <select
+                    value={selectedDatasetId}
+                    onChange={(e) => setSelectedDatasetId(e.target.value)}
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+                  >
+                    {datasets.map((d) => (
+                      <option key={d.dataset_id} value={d.dataset_id}>
+                        {d.filename}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div>
-            <label className="block text-xs text-slate-400 mb-1">Dataset</label>
-            <select
-              value={selectedDatasetId}
-              onChange={(e) => setSelectedDatasetId(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200"
-            >
-              {datasets.map((d) => (
-                <option key={d.dataset_id} value={d.dataset_id}>
-                  {d.filename} ({d.category})
-                </option>
-              ))}
-            </select>
+                <div>
+                  <label className="block text-xs font-medium text-slate-800 mb-1">
+                    Prediction Task
+                  </label>
+                  <select
+                    value={taskType}
+                    onChange={(e) => setTaskType(e.target.value)}
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+                  >
+                    <option value="classification">Classification (Predict a Category)</option>
+                    <option value="regression">Regression (Predict a Number)</option>
+                    <option value="clustering">Clustering (Group Similar Rows)</option>
+                  </select>
+                </div>
+
+                {taskType !== 'clustering' ? (
+                  <div>
+                    <label className="block text-xs font-medium text-slate-800 mb-1">
+                      Column to Predict
+                    </label>
+                    <select
+                      value={targetColumn}
+                      onChange={(e) => setTargetColumn(e.target.value)}
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+                    >
+                      {columns.map((col) => (
+                        <option key={col} value={col}>
+                          {col}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-medium text-slate-800 mb-1">
+                      Number of Groups
+                    </label>
+                    <input
+                      type="number"
+                      min={2}
+                      max={12}
+                      value={nClusters}
+                      onChange={(e) => setNClusters(e.target.value)}
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="text-xs text-slate-700 bg-purple-50/70 border border-purple-200 rounded-lg px-3.5 py-2.5">
+                <strong className="text-slate-900">Task Guide: </strong>
+                {GOAL_HELP[taskType]}
+                {taskHint && taskType !== 'clustering' && (
+                  <span className="block mt-1 text-[#6D28D9] font-medium">
+                    Suggested for <strong>{taskHint.target_column}</strong>: {taskHint.reason}
+                  </span>
+                )}
+              </div>
+
+              <AdvancedSection title="Advanced Training Options (Algorithm, test split & GridSearchCV tuning)">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <label className="block font-medium text-slate-800 mb-1">
+                      Learning Algorithm
+                    </label>
+                    <select
+                      value={algorithm}
+                      onChange={(e) => setAlgorithm(e.target.value)}
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-slate-900"
+                    >
+                      {(algorithmsMap[taskType] || []).map((algo) => (
+                        <option key={algo} value={algo}>
+                          {formatLabel(algo)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-medium text-slate-800 mb-1">
+                      Held-Out Check Portion ({Math.round(Number(testSize) * 100)}% test split)
+                    </label>
+                    <input
+                      type="range"
+                      min="0.1"
+                      max="0.4"
+                      step="0.05"
+                      value={testSize}
+                      disabled={taskType === 'clustering'}
+                      onChange={(e) => setTestSize(e.target.value)}
+                      className="w-full mt-2 accent-[#7C3AED]"
+                    />
+                  </div>
+
+                  {taskType !== 'clustering' && (
+                    <div className="flex items-center pt-4">
+                      <label className="inline-flex items-center gap-2 text-slate-800">
+                        <input
+                          type="checkbox"
+                          checked={tuneHyperparams}
+                          onChange={(e) => setTuneHyperparams(e.target.checked)}
+                        />
+                        Auto-tune hyperparameters (GridSearchCV)
+                      </label>
+                    </div>
+                  )}
+                </div>
+              </AdvancedSection>
+
+              <ErrorBanner message={trainError} />
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="submit"
+                  disabled={!selectedDatasetId || training || comparing}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7C3AED] hover:bg-purple-700 text-xs font-semibold text-white shadow-sm disabled:opacity-50"
+                >
+                  {training ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+                  {training ? 'Training Model...' : 'Train & Test Model'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCompare}
+                  disabled={!selectedDatasetId || training || comparing}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-purple-50/70 border border-purple-200 hover:bg-purple-100/70 text-xs font-semibold text-[#6D28D9] disabled:opacity-50"
+                >
+                  {comparing ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <BarChart3 className="w-3.5 h-3.5" />
+                  )}
+                  {comparing ? 'Comparing Methods...' : 'Compare All Algorithms'}
+                </button>
+              </div>
+            </div>
+          </ModuleCard>
+        </form>
+      )}
+
+      {comparisonResult?.comparison?.length > 0 && (
+        <ModuleCard
+          moduleId="machine-learning"
+          icon={BarChart3}
+          title={`2. Model Comparison (${formatLabel(comparisonResult.task_type)})`}
+          subtitle="Click any row to inspect that saved model below."
+          action={
+            <span className="text-xs font-semibold text-green-800 bg-green-50 border border-green-200 px-2.5 py-0.5 rounded-full">
+              Best Performer: {formatLabel(comparisonResult.best_algorithm)}
+            </span>
+          }
+        >
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-xs text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-800">
+                <tr>
+                  <th className="px-4 py-2.5">Rank</th>
+                  <th className="px-4 py-2.5">Algorithm</th>
+                  <th className="px-4 py-2.5">Evaluation Scores</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {comparisonResult.comparison.map((row) => (
+                  <tr
+                    key={row.model_id}
+                    onClick={() => setSelectedModelId(row.model_id)}
+                    className="hover:bg-purple-50/50 cursor-pointer"
+                  >
+                    <td className="px-4 py-2.5 font-semibold">#{row.rank}</td>
+                    <td className="px-4 py-2.5 font-semibold text-[#7C3AED]">
+                      {formatLabel(row.algorithm)}
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-600">
+                      {Object.entries(row.metrics || {})
+                        .filter(([, v]) => typeof v === 'number')
+                        .map(([k, v]) => `${formatLabel(k)}: ${formatMetricValue(v)}`)
+                        .join(' • ')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+        </ModuleCard>
+      )}
 
-          <div>
-            <label className="block text-xs text-slate-400 mb-1">Task Type</label>
-            <select
-              value={taskType}
-              onChange={(e) => setTaskType(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200"
-            >
-              <option value="classification">Classification</option>
-              <option value="regression">Regression</option>
-              <option value="clustering">Clustering</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs text-slate-400 mb-1">Algorithm</label>
-            <select
-              value={algorithm}
-              onChange={(e) => setAlgorithm(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200"
-            >
-              {(algorithmsMap[taskType] || []).map((algo) => (
-                <option key={algo} value={algo}>
-                  {formatLabel(algo)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {taskType !== 'clustering' ? (
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">Target Column</label>
+      {models.length > 0 && activeModel && (
+        <ModuleCard
+          moduleId="machine-learning"
+          icon={BarChart3}
+          title="3. Model Evaluation — Verified Test Performance"
+          subtitle={`Trained on ${activeModel.train_samples} rows and evaluated on ${activeModel.test_samples} unseen rows.`}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
               <select
-                value={targetColumn}
-                onChange={(e) => setTargetColumn(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200"
+                value={selectedModelId}
+                onChange={(e) => setSelectedModelId(e.target.value)}
+                aria-label="Select saved model"
+                className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900"
               >
-                {columns.map((col) => (
-                  <option key={col} value={col}>
-                    {col}
+                {models.map((m) => (
+                  <option key={m.model_id} value={m.model_id}>
+                    {formatLabel(m.algorithm)} — {m.target_column || 'Groups'}
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                onClick={handleDownloadModelSummary}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-800"
+              >
+                <Download className="w-3.5 h-3.5 text-[#7C3AED]" />
+                Save Summary
+              </button>
             </div>
-          ) : (
-            <div>
-              <label className="block text-xs text-slate-400 mb-1">Clusters (k)</label>
-              <input
-                type="number"
-                min={2}
-                max={12}
-                value={nClusters}
-                onChange={(e) => setNClusters(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200"
-              />
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs text-slate-400 mb-1">Test Split ({testSize})</label>
-            <input
-              type="range"
-              min="0.1"
-              max="0.4"
-              step="0.05"
-              value={testSize}
-              disabled={taskType === 'clustering'}
-              onChange={(e) => setTestSize(e.target.value)}
-              className="w-full mt-2"
-            />
-          </div>
-        </div>
-
-        {trainError && (
-          <div className="p-3 rounded-lg bg-rose-950/60 border border-rose-700 text-xs text-rose-200">
-            {trainError}
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={!selectedDatasetId || training}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-medium text-white disabled:opacity-50"
+          }
         >
-          <Play className="w-3.5 h-3.5" />
-          {training ? 'Training Pipeline...' : 'Train & Evaluate Model'}
-        </button>
-      </form>
-
-      {models.length > 0 && (
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-white">Model Evaluation & Registry</h3>
-            <select
-              value={selectedModelId}
-              onChange={(e) => setSelectedModelId(e.target.value)}
-              className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200"
+          <div className="p-5 space-y-5">
+            <PlainSummaryBox
+              moduleId="machine-learning"
+              title="What These Evaluation Scores Mean"
+              subtitle="Important: Metrics reflect performance on your held-out test rows, not guaranteed future outcomes."
             >
-              {models.map((m) => (
-                <option key={m.model_id} value={m.model_id}>
-                  {m.model_id} ({m.task_type} / {m.algorithm})
-                </option>
-              ))}
-            </select>
-          </div>
+              <ul className="list-disc pl-5 space-y-1">
+                {activeMetricsList.map(([k, v]) => {
+                  const plain = describeMetricPlainly(k, v);
+                  return (
+                    <li key={k}>
+                      <strong>
+                        {formatLabel(k)} ({formatMetricValue(v)}):
+                      </strong>{' '}
+                      {plain || 'Measured on the held-out evaluation split.'}
+                    </li>
+                  );
+                })}
+              </ul>
+            </PlainSummaryBox>
 
-          {activeModel && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="p-4 rounded-lg bg-slate-950/60 border border-slate-800 space-y-3">
-                <div className="text-xs text-slate-400">
-                  Train Samples: <span className="text-white font-mono">{activeModel.train_samples}</span>{' '}
-                  • Test Samples: <span className="text-white font-mono">{activeModel.test_samples}</span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {Object.entries(activeModel.metrics || {})
-                    .filter(([, val]) => typeof val === 'number' || val === null)
-                    .map(([k, v]) => (
-                      <div key={k} className="p-2.5 rounded bg-slate-900 border border-slate-800">
-                        <div className="text-[10px] uppercase text-slate-400">{formatLabel(k)}</div>
-                        <div className="text-base font-semibold text-white font-mono">
-                          {formatMetricValue(v)}
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              </div>
-
-              <div className="p-4 rounded-lg bg-slate-950/60 border border-slate-800 space-y-2.5">
-                <h4 className="text-xs font-semibold text-slate-300">Top Feature Importances</h4>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className="border border-slate-200 rounded-xl p-4 space-y-2.5 bg-[#F4F6FA]/50">
+                <h3 className="text-xs font-semibold text-slate-900">
+                  Top Predictive Feature Drivers
+                </h3>
                 {(activeModel.feature_importances || []).length > 0 ? (
                   <div className="space-y-2">
                     {activeModel.feature_importances.slice(0, 6).map((item) => {
@@ -289,14 +521,16 @@ export default function MachineLearningPage() {
                       return (
                         <div key={item.feature} className="space-y-1">
                           <div className="flex justify-between text-xs">
-                            <span className="font-mono text-slate-300 truncate pr-2">
+                            <span className="font-medium text-slate-800 truncate pr-2">
                               {item.feature}
                             </span>
-                            <span className="font-mono text-slate-400">{item.importance}</span>
+                            <span className="font-mono text-slate-500">
+                              {formatMetricValue(item.importance)}
+                            </span>
                           </div>
-                          <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                          <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-purple-500 rounded-full"
+                              className="h-full bg-[#7C3AED] rounded-full"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -306,70 +540,104 @@ export default function MachineLearningPage() {
                   </div>
                 ) : (
                   <p className="text-xs text-slate-500">
-                    Feature importances are not exposed by this estimator.
+                    Feature importance rankings are not exposed for this algorithm.
                   </p>
                 )}
               </div>
+
+              {activeModel.performance_chart_base64 && (
+                <div className="border border-slate-200 rounded-xl p-4 space-y-2 bg-white">
+                  <h3 className="text-xs font-semibold text-slate-900">Visual Performance Chart</h3>
+                  <img
+                    src={`data:image/png;base64,${activeModel.performance_chart_base64}`}
+                    alt="Model performance chart"
+                    className="w-full h-auto rounded-lg border border-slate-200"
+                  />
+                </div>
+              )}
             </div>
-          )}
-        </div>
+
+            <AdvancedSection title="Technical Details (Model ID, exact scores & hyperparameters)">
+              <div className="text-xs text-slate-600 space-y-2">
+                <div>
+                  <strong>Model ID:</strong> <span className="font-mono">{activeModel.model_id}</span>
+                </div>
+                {activeModel.best_params && (
+                  <div className="font-mono bg-[#F4F6FA] border border-slate-200 rounded-lg p-2.5">
+                    Tuned Parameters: {JSON.stringify(activeModel.best_params)}
+                  </div>
+                )}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {activeMetricsList.map(([k, v]) => (
+                    <div key={k} className="p-2.5 rounded-lg bg-[#F4F6FA] border border-slate-200">
+                      <div className="text-[11px] text-slate-500">{formatLabel(k)}</div>
+                      <div className="text-sm font-semibold text-slate-900 font-mono mt-0.5">
+                        {formatMetricValue(v)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </AdvancedSection>
+          </div>
+        </ModuleCard>
       )}
 
       {activeModel && activeModel.supports_out_of_sample_prediction && (
-        <form
-          onSubmit={handlePredict}
-          className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4"
-        >
-          <h3 className="text-sm font-semibold text-white">Real-Time Prediction</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {activeModel.feature_columns.map((feat) => (
-              <div key={feat}>
-                <label className="block text-xs font-mono text-slate-400 mb-1">{feat}</label>
-                <input
-                  type="text"
-                  required
-                  value={formValues[feat] ?? ''}
-                  onChange={(e) => setFormValues((prev) => ({ ...prev, [feat]: e.target.value }))}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200"
-                />
-              </div>
-            ))}
-          </div>
-
-          {predictError && (
-            <div className="p-3 rounded-lg bg-rose-950/60 border border-rose-700 text-xs text-rose-200">
-              {predictError}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={predicting}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white disabled:opacity-50"
+        <form onSubmit={handlePredict}>
+          <ModuleCard
+            moduleId="machine-learning"
+            icon={Send}
+            title="4. Model Prediction — Test New Input Values"
+            subtitle="Pre-filled with a sample row from your dataset; edit any field and click Predict Now."
           >
-            <Send className="w-3.5 h-3.5" />
-            {predicting ? 'Predicting...' : 'Run Prediction'}
-          </button>
-
-          {predictResult && (
-            <div className="p-4 rounded-lg bg-slate-950 border border-emerald-700/50 space-y-2">
-              <div className="text-xs text-slate-400">
-                Prediction Result ({predictResult.algorithm})
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {activeModel.feature_columns.map((feat) => (
+                  <div key={feat}>
+                    <label className="block text-xs font-medium text-slate-800 mb-1">{feat}</label>
+                    <input
+                      type="text"
+                      required
+                      value={formValues[feat] ?? ''}
+                      onChange={(e) =>
+                        setFormValues((prev) => ({ ...prev, [feat]: e.target.value }))
+                      }
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#7C3AED]"
+                    />
+                  </div>
+                ))}
               </div>
-              {predictResult.predictions.map((p) => (
-                <div key={p.row_index} className="flex flex-wrap items-center gap-4 text-sm">
-                  <span className="text-white font-semibold">
-                    Output: <span className="text-emerald-400 font-mono">{String(p.prediction)}</span>
-                  </span>
-                  {p.confidence !== undefined && (
-                    <span className="text-xs text-slate-300">
-                      Confidence: <span className="font-mono text-sky-300">{p.confidence}</span>
-                    </span>
-                  )}
+
+              <ErrorBanner message={predictError} />
+
+              <button
+                type="submit"
+                disabled={predicting}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7C3AED] hover:bg-purple-700 text-xs font-semibold text-white shadow-sm disabled:opacity-50"
+              >
+                {predicting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                {predicting ? 'Predicting...' : 'Predict Now'}
+              </button>
+
+              {predictResult && (
+                <div className="p-4 rounded-xl bg-purple-50/70 border border-purple-200 space-y-2">
+                  <div className="text-xs font-semibold text-[#6D28D9]">
+                    Estimated Result ({formatLabel(predictResult.algorithm)})
+                  </div>
+                  {predictResult.predictions.map((p) => (
+                    <div key={p.row_index} className="space-y-1 text-sm">
+                      <div className="text-slate-900 font-semibold">
+                        Predicted {activeModel.target_column || 'Cluster'}:{' '}
+                        <span className="text-[#7C3AED] font-mono">{String(p.prediction)}</span>
+                      </div>
+                      {p.explanation && <div className="text-xs text-slate-600">{p.explanation}</div>}
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
-          )}
+          </ModuleCard>
         </form>
       )}
     </div>

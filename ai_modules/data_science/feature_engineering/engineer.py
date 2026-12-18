@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+import numpy as np
 import pandas as pd
 from pandas.api.types import is_bool_dtype, is_datetime64_any_dtype, is_numeric_dtype
 from sklearn.compose import ColumnTransformer
@@ -186,3 +187,42 @@ def engineer_features(
         "encoding": encoding,
     }
     return transformed_df, feature_names, preprocessor, summary
+
+
+def transform_numeric_columns(
+    df: pd.DataFrame,
+    columns: Sequence[str],
+    method: str = "log1p",
+) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+    """Apply deterministic numeric data transformations (log1p, sqrt, square, bin_quantile)."""
+    validate_dataframe(df)
+    valid_methods = {"log1p", "sqrt", "square", "bin_quantile"}
+    if method not in valid_methods:
+        raise ValueError(f"Unsupported transform method '{method}'. Supported: {sorted(valid_methods)}")
+
+    working = df.copy()
+    transformed_cols: List[str] = []
+
+    for col in columns:
+        if col not in working.columns:
+            raise ValueError(f"Column '{col}' not found in DataFrame.")
+        series = pd.to_numeric(working[col], errors="raise").astype(float)
+        if method == "log1p":
+            if (series < -1.0).any():
+                raise ValueError(f"Column '{col}' has values < -1; cannot apply log1p.")
+            out_col = f"{col}_log1p"
+            working[out_col] = np.log1p(series)
+        elif method == "sqrt":
+            if (series < 0.0).any():
+                raise ValueError(f"Column '{col}' has negative values; cannot apply sqrt.")
+            out_col = f"{col}_sqrt"
+            working[out_col] = np.sqrt(series)
+        elif method == "square":
+            out_col = f"{col}_sq"
+            working[out_col] = np.square(series)
+        else:
+            out_col = f"{col}_qbin"
+            working[out_col] = pd.qcut(series, q=min(4, max(2, series.nunique())), labels=False, duplicates="drop")
+        transformed_cols.append(out_col)
+
+    return working, {"method": method, "created_columns": transformed_cols}

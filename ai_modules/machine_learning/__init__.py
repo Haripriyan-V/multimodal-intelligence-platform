@@ -13,10 +13,14 @@ from ai_modules.machine_learning.model_evaluation.evaluator import (
     evaluate_clustering,
     evaluate_regression,
     extract_feature_importances,
+    render_ml_performance_chart,
 )
 from ai_modules.machine_learning.model_training.trainer import (
+    compare_models,
     list_saved_models,
+    suggest_task_for_target,
     train_model,
+    validate_target_for_task,
 )
 from ai_modules.machine_learning.prediction.predictor import (
     load_model_bundle,
@@ -38,8 +42,12 @@ __all__ = [
     "evaluate_regression",
     "evaluate_clustering",
     "extract_feature_importances",
+    "render_ml_performance_chart",
     "train_model",
+    "compare_models",
     "list_saved_models",
+    "suggest_task_for_target",
+    "validate_target_for_task",
     "load_model_bundle",
     "predict_from_records",
 ]
