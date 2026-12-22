@@ -1,7 +1,8 @@
-const API_BASE_URL =
+const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL ||
   import.meta.env.REACT_APP_API_BASE_URL ||
-  'http://localhost:8000/api/v1';
+  'http://localhost:8000/api/v1'
+).replace(/\/+$/, '');
 
 const DEFAULT_TIMEOUT_MS = 30000;
 const LONG_TIMEOUT_MS = 180000;

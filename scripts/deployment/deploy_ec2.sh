@@ -8,6 +8,17 @@ set -euo pipefail
 
 ACTION="${1:-deploy}"
 TARGET_REF="${2:-main}"
+case "$ACTION" in
+  deploy|rollback) ;;
+  *)
+    echo "ERROR: Unsupported action '$ACTION'. Use 'deploy [branch_or_tag]' or 'rollback <tag_or_commit>'." >&2
+    exit 1
+    ;;
+esac
+if [ "$ACTION" = "rollback" ] && [ -z "${2:-}" ]; then
+  echo "ERROR: Rollback requires an explicit target ref: $0 rollback <previous_tag_or_commit>" >&2
+  exit 1
+fi
 REPO_URL="${REPO_URL:-https://github.com/Haripriyan-V/multimodal-intelligence-platform.git}"
 APP_DIR="${APP_DIR:-/opt/multimodal-intelligence-platform}"
 CONTAINER_NAME="multimodal-backend"
@@ -78,8 +89,10 @@ verify_environment() {
   fi
 
   chmod 600 "$env_file"
-  if grep -qE '^SECRET_KEY=change-me-to-a-secure-random-key$' "$env_file"; then
-    echo "WARNING: SECRET_KEY in .env still uses the default placeholder. Rotate it before production traffic." >&2
+  if ! grep -qE '^SECRET_KEY=.+' "$env_file" || grep -qE '^SECRET_KEY=change-me-to-a-secure-random-key$' "$env_file"; then
+    echo "ERROR: SECRET_KEY in $env_file is missing or still uses the insecure default placeholder." >&2
+    echo "Generate a random secret and set SECRET_KEY before deploying to production." >&2
+    exit 1
   fi
 
   mkdir -p \

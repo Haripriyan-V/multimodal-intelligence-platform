@@ -19,7 +19,7 @@ from ai_modules.data_science.visualization.charts import (
 )
 from backend.config.settings import Settings
 from backend.database.metadata_store import get_metadata_store
-from backend.utils.file_manager import resolve_dataset_path
+from backend.storage import get_dataset_storage, resolve_dataset_local_path
 
 
 class AnalysisService:
@@ -29,6 +29,7 @@ class AnalysisService:
         self.settings = settings
         self.settings.ensure_directories()
         self.store = get_metadata_store(self.settings)
+        self.storage = get_dataset_storage(self.settings)
 
     def run_exploratory_analysis(
         self,
@@ -36,7 +37,7 @@ class AnalysisService:
         correlation_method: str = "pearson",
         include_charts: bool = True,
     ) -> Dict[str, Any]:
-        path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
+        path = resolve_dataset_local_path(self.settings, dataset_id, store=self.store)
         df = load_dataset(path)
         eda_result = run_eda(df, correlation_method=correlation_method)
         charts = build_eda_chart_bundle(df) if include_charts else None
@@ -57,7 +58,7 @@ class AnalysisService:
         outlier_strategy: Optional[str] = None,
         fill_value: Any = None,
     ) -> Dict[str, Any]:
-        path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
+        path = resolve_dataset_local_path(self.settings, dataset_id, store=self.store)
         df = load_dataset(path)
         cleaned_df, report = clean_dataset(
             df,
@@ -70,22 +71,27 @@ class AnalysisService:
 
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
         out_name = f"{path.stem}_cleaned_{timestamp}.csv"
-        out_path = self.settings.datasets_dir / "processed" / out_name
-        cleaned_df.to_csv(out_path, index=False)
+        csv_bytes = cleaned_df.to_csv(index=False).encode("utf-8")
+        artifact = self.storage.save_bytes("processed", out_name, csv_bytes)
 
-        cleaned_id = f"processed:{out_name}"
-        self.store.save_dataset_record(
-            cleaned_id,
-            {
-                "dataset_id": cleaned_id,
-                "filename": out_name,
-                "source_dataset_id": dataset_id,
-                "category": "processed",
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "rows": int(cleaned_df.shape[0]),
-                "columns": int(cleaned_df.shape[1]),
-            },
-        )
+        cleaned_id = artifact.dataset_id
+        record: Dict[str, Any] = {
+            "dataset_id": cleaned_id,
+            "filename": artifact.filename,
+            "source_dataset_id": dataset_id,
+            "category": artifact.category,
+            "size_bytes": artifact.size_bytes,
+            "extension": artifact.extension,
+            "storage_backend": artifact.storage_backend,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "rows": int(cleaned_df.shape[0]),
+            "columns": int(cleaned_df.shape[1]),
+        }
+        if artifact.s3_key:
+            record["s3_key"] = artifact.s3_key
+        if artifact.etag:
+            record["etag"] = artifact.etag
+        self.store.save_dataset_record(cleaned_id, record)
 
         return {
             "source_dataset_id": dataset_id,
@@ -104,7 +110,7 @@ class AnalysisService:
         numeric_transform_columns: Optional[list[str]] = None,
         numeric_transform_method: str = "log1p",
     ) -> Dict[str, Any]:
-        path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
+        path = resolve_dataset_local_path(self.settings, dataset_id, store=self.store)
         df = load_dataset(path)
         transform_report = None
         working = df
@@ -136,7 +142,7 @@ class AnalysisService:
         column: Optional[str] = None,
         y_column: Optional[str] = None,
     ) -> Dict[str, Any]:
-        path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
+        path = resolve_dataset_local_path(self.settings, dataset_id, store=self.store)
         df = load_dataset(path)
         b64_png = render_matplotlib_chart(
             df=df,

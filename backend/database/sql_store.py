@@ -85,6 +85,14 @@ class SqlMetadataStore:
             row = session.get(DatasetMetadataRow, dataset_id)
             return json.loads(row.payload_json) if row else None
 
+    def list_dataset_records(self, category: Optional[str] = None) -> List[Dict[str, Any]]:
+        with self._session_factory() as session:
+            stmt = select(DatasetMetadataRow).order_by(DatasetMetadataRow.updated_at.desc())
+            if category:
+                stmt = stmt.where(DatasetMetadataRow.category == category)
+            rows = session.scalars(stmt).all()
+            return [json.loads(r.payload_json) for r in rows]
+
     def delete_dataset_record(self, dataset_id: str) -> bool:
         with self._session_factory() as session:
             row = session.get(DatasetMetadataRow, dataset_id)

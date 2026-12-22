@@ -61,12 +61,22 @@ class Settings:
     storage_backend: str = field(
         default_factory=lambda: os.getenv("STORAGE_BACKEND", "json").strip().lower()
     )
+    dataset_storage_backend: str = field(
+        default_factory=lambda: os.getenv("DATASET_STORAGE_BACKEND", "local").strip().lower() or "local"
+    )
     database_url: str = field(
         default_factory=lambda: os.getenv("DATABASE_URL", "")
     )
 
     datasets_dir: Path = field(
         default_factory=lambda: Path(os.getenv("DATASETS_DIR", str(BASE_DIR / "datasets")))
+    )
+    dataset_cache_dir: Optional[Path] = field(
+        default_factory=lambda: (
+            Path(os.getenv("DATASET_CACHE_DIR"))
+            if os.getenv("DATASET_CACHE_DIR", "").strip()
+            else None
+        )
     )
     models_dir: Path = field(
         default_factory=lambda: Path(os.getenv("MODELS_DIR", str(BASE_DIR / "models")))
@@ -123,22 +133,51 @@ class Settings:
         ordered = [p for p in order if p != norm]
         return [(p, *self.resolve_llm_credentials(p)) for p in ordered]
 
-    aws_region: str = field(default_factory=lambda: os.getenv("AWS_REGION", "us-east-1"))
+    aws_region: str = field(default_factory=lambda: os.getenv("AWS_REGION", "ap-south-1").strip())
     aws_s3_bucket_name: str = field(
-        default_factory=lambda: os.getenv(
-            "AWS_S3_BUCKET_NAME", "multimodal-intelligence-platform-data"
-        )
+        default_factory=lambda: os.getenv("AWS_S3_BUCKET_NAME", "").strip()
     )
     aws_cloudwatch_log_group: str = field(
         default_factory=lambda: os.getenv(
-            "AWS_CLOUDWATCH_LOG_GROUP", "/multimodal-intelligence-platform/app"
+            "AWS_CLOUDWATCH_LOG_GROUP", "/multimodal-intelligence-platform/dev/app"
         )
     )
 
+    def __post_init__(self) -> None:
+        self.datasets_dir = Path(self.datasets_dir)
+        self.models_dir = Path(self.models_dir)
+        if self.dataset_cache_dir is None:
+            self.dataset_cache_dir = self.datasets_dir / "cache"
+        else:
+            self.dataset_cache_dir = Path(self.dataset_cache_dir)
+        self.dataset_storage_backend = (self.dataset_storage_backend or "local").strip().lower()
+        self.aws_region = (self.aws_region or "").strip()
+        self.aws_s3_bucket_name = (self.aws_s3_bucket_name or "").strip()
+        self.validate_dataset_storage()
+
+    def validate_dataset_storage(self) -> None:
+        """Validate dataset storage mode and required AWS S3 configuration."""
+        if self.dataset_storage_backend not in {"local", "s3"}:
+            raise ValueError(
+                f"Invalid DATASET_STORAGE_BACKEND '{self.dataset_storage_backend}'. Allowed values: 'local', 's3'."
+            )
+        if self.dataset_storage_backend == "s3":
+            if not self.aws_s3_bucket_name or self.aws_s3_bucket_name == "your-s3-bucket-name":
+                raise ValueError(
+                    "AWS_S3_BUCKET_NAME must be configured when DATASET_STORAGE_BACKEND='s3'."
+                )
+            if not self.aws_region:
+                raise ValueError(
+                    "AWS_REGION must be configured when DATASET_STORAGE_BACKEND='s3'."
+                )
+
     def ensure_directories(self) -> None:
-        """Ensure expected local dataset and model directories exist."""
+        """Ensure expected local dataset, cache, and model directories exist."""
         for sub in ("raw", "processed", "sample", "external"):
             (self.datasets_dir / sub).mkdir(parents=True, exist_ok=True)
+        cache_root = self.dataset_cache_dir or (self.datasets_dir / "cache")
+        for sub in ("raw", "processed"):
+            (cache_root / sub).mkdir(parents=True, exist_ok=True)
         for sub in ("trained", "model_configs", "checkpoints", "pretrained"):
             (self.models_dir / sub).mkdir(parents=True, exist_ok=True)
 

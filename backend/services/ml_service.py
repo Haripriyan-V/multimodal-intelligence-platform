@@ -17,7 +17,7 @@ from ai_modules.machine_learning import (
     train_model,
 )
 from backend.config.settings import Settings
-from backend.utils.file_manager import resolve_dataset_path
+from backend.storage import resolve_dataset_local_path
 
 
 class MLService:
@@ -51,7 +51,7 @@ class MLService:
         hyperparams: Optional[Dict[str, Any]] = None,
         tune_hyperparameters: bool = False,
     ) -> Dict[str, Any]:
-        path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
+        path = resolve_dataset_local_path(self.settings, dataset_id)
         df = load_dataset(path)
         return train_model(
             df=df,
@@ -80,7 +80,7 @@ class MLService:
         n_clusters: int = 3,
         tune_hyperparameters: bool = False,
     ) -> Dict[str, Any]:
-        path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
+        path = resolve_dataset_local_path(self.settings, dataset_id)
         df = load_dataset(path)
         return compare_models(
             df=df,
@@ -94,7 +94,7 @@ class MLService:
         )
 
     def suggest_task(self, dataset_id: str, target_column: str) -> Dict[str, Any]:
-        path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
+        path = resolve_dataset_local_path(self.settings, dataset_id)
         df = load_dataset(path)
         return suggest_task_for_target(df=df, target_column=target_column)
 

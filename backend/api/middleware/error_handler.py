@@ -8,6 +8,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from backend.storage.base import DatasetStorageError
+
 logger = logging.getLogger("multimodal_platform.errors")
 
 
@@ -40,6 +42,14 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=422,
             content={"error": "ValidationError", "detail": exc.errors()},
+        )
+
+    @app.exception_handler(DatasetStorageError)
+    async def dataset_storage_error_handler(_: Request, exc: DatasetStorageError) -> JSONResponse:
+        logger.error("Dataset storage error: %s", exc)
+        return JSONResponse(
+            status_code=503,
+            content={"error": "StorageServiceError", "detail": str(exc)},
         )
 
     @app.exception_handler(HTTPException)

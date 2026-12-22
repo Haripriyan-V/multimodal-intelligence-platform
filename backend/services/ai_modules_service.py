@@ -38,7 +38,8 @@ from ai_modules.nlp import (
 from backend.config.settings import Settings
 from backend.database.metadata_store import get_metadata_store
 from backend.services.ml_service import MLService
-from backend.utils.file_manager import resolve_dataset_path, sanitize_filename
+from backend.storage import resolve_dataset_local_path
+from backend.utils.file_manager import sanitize_filename
 
 
 class AIModulesService:
@@ -223,7 +224,7 @@ class AIModulesService:
         dataset_context: Optional[Dict[str, Any]] = None
         eda_summary: Optional[Dict[str, Any]] = None
         if dataset_id:
-            path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
+            path = resolve_dataset_local_path(self.settings, dataset_id, store=self.store)
             df = load_dataset(path)
             dataset_context = build_dataset_query_context(df, path.name, query)
             eda_summary = self.store.get_eda_run(dataset_id)

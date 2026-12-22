@@ -10,7 +10,7 @@ from ai_modules.decision_support import build_decision_report
 from backend.config.settings import Settings
 from backend.database.metadata_store import get_metadata_store
 from backend.services.ml_service import MLService
-from backend.utils.file_manager import resolve_dataset_path
+from backend.storage import resolve_dataset_local_path
 
 
 class DecisionService:
@@ -41,7 +41,7 @@ class DecisionService:
         dataset_name: Optional[str] = None
         if dataset_id:
             eda_summary = self.store.get_eda_run(dataset_id)
-            path = resolve_dataset_path(self.settings.datasets_dir, dataset_id)
+            path = resolve_dataset_local_path(self.settings, dataset_id, store=self.store)
             dataset_name = path.name
             if eda_summary is None:
                 df = load_dataset(path)

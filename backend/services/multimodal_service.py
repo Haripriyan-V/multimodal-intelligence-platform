@@ -14,7 +14,7 @@ from ai_modules.nlp.preprocessing.document_loader import extract_text_from_uploa
 from backend.config.settings import Settings
 from backend.database.metadata_store import get_metadata_store
 from backend.services.ml_service import MLService
-from backend.utils.file_manager import resolve_dataset_path
+from backend.storage import resolve_dataset_local_path
 
 SCENARIO_DEFINITIONS = [
     {
@@ -82,7 +82,7 @@ class MultimodalService:
         df: Optional[pd.DataFrame] = None
         dataset_name: Optional[str] = None
         if dataset_id and dataset_id.strip():
-            path = resolve_dataset_path(self.settings.datasets_dir, dataset_id.strip())
+            path = resolve_dataset_local_path(self.settings, dataset_id.strip(), store=self.store)
             df = load_dataset(path)
             dataset_name = path.name
 

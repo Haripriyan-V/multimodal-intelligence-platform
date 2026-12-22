@@ -40,6 +40,16 @@ class MetadataStore:
     def get_dataset_record(self, dataset_id: str) -> Optional[Dict[str, Any]]:
         return self._read()["datasets"].get(dataset_id)
 
+    def list_dataset_records(self, category: Optional[str] = None) -> List[Dict[str, Any]]:
+        records = list(self._read().get("datasets", {}).values())
+        if category:
+            records = [r for r in records if r.get("category") == category]
+        records.sort(
+            key=lambda r: str(r.get("uploaded_at") or r.get("created_at") or ""),
+            reverse=True,
+        )
+        return records
+
     def delete_dataset_record(self, dataset_id: str) -> bool:
         data = self._read()
         if dataset_id in data["datasets"]:

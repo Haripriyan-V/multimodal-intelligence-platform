@@ -22,8 +22,9 @@ foreach ($cmd in @("node", "npm", "aws")) {
     }
 }
 
-if (-not $ApiBaseUrl.StartsWith("https://")) {
-    Write-Warning "ApiBaseUrl ('$ApiBaseUrl') does not use HTTPS. Production CloudFront origins require an HTTPS backend API to avoid mixed-content errors."
+$NormalizedApiBaseUrl = $ApiBaseUrl.Trim().TrimEnd('/')
+if (-not $NormalizedApiBaseUrl.StartsWith("https://")) {
+    Write-Warning "ApiBaseUrl ('$NormalizedApiBaseUrl') does not use HTTPS. Production CloudFront origins require an HTTPS backend API to avoid mixed-content errors."
 }
 
 $NodeVersion = (& node --version).Trim()
@@ -38,9 +39,9 @@ try {
     Invoke-CheckedCommand "npm ci" { npm ci }
 
     # Vite uses VITE_ prefix; vite.config.js also allows REACT_APP_ for backward compatibility
-    $env:VITE_API_BASE_URL = $ApiBaseUrl
-    $env:REACT_APP_API_BASE_URL = $ApiBaseUrl
-    Write-Host "Building Vite production bundle for API base URL: $ApiBaseUrl"
+    $env:VITE_API_BASE_URL = $NormalizedApiBaseUrl
+    $env:REACT_APP_API_BASE_URL = $NormalizedApiBaseUrl
+    Write-Host "Building Vite production bundle for API base URL: $NormalizedApiBaseUrl"
     Invoke-CheckedCommand "npm run build" { npm run build }
 
     $DistDir = Join-Path $FrontendDir "dist"
