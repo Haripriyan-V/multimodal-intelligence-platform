@@ -60,9 +60,21 @@ def test_opencv_image_processing_operations():
     assert tensor.shape == (128, 128, 3)
     assert meta["original_width"] == 160
 
-    for op in ("enhance_clahe", "canny_edges", "gaussian_blur", "grayscale", "rotate_90"):
+    for op in (
+        "enhance_clahe",
+        "denoise",
+        "contrast_stretch",
+        "color_correction",
+        "sharpen",
+        "canny_edges",
+        "gaussian_blur",
+        "grayscale",
+        "rotate_90",
+        "flip_horizontal",
+    ):
         res = apply_image_processing(img_bytes, operation=op)
         assert res["operation"] == op
+        assert base64.b64decode(res["original_image_base64_png"])[:4] == b"\x89PNG"
         raw = base64.b64decode(res["processed_image_base64_png"])
         assert raw[:4] == b"\x89PNG"
 

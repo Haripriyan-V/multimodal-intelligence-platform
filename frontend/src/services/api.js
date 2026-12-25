@@ -121,6 +121,8 @@ export const api = {
     request('/ai/genai/prompt-preview', { method: 'POST', body: JSON.stringify(payload) }),
   runGenAiAssistant: (payload) =>
     request('/ai/genai/assistant', { method: 'POST', body: JSON.stringify(payload) }, LONG_TIMEOUT_MS),
+  runGenAiAssistantUpload: (formData) =>
+    request('/ai/genai/assistant/upload', { method: 'POST', body: formData }, LONG_TIMEOUT_MS),
   clearGenAiSession: (sessionId) =>
     request(`/ai/genai/assistant/${encodeURIComponent(sessionId)}`, { method: 'DELETE' }),
   uploadRagDocuments: (formData) =>

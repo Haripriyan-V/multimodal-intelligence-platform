@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any, Dict, List, Optional
 
 from fastapi import UploadFile
@@ -116,15 +117,66 @@ def genai_assistant_controller(
 ) -> Dict[str, Any]:
     return AIModulesService(settings).run_genai_assistant(
         query=payload.query,
+        mode=payload.mode,
         provider=payload.provider,
         enable_fallback=payload.enable_fallback,
         session_id=payload.session_id,
         explanation_mode=payload.explanation_mode,
+        selected_modules=payload.selected_modules,
         dataset_id=payload.dataset_id,
         model_id=payload.model_id,
+        prediction_records=payload.prediction_records,
+        text_input=payload.text_input,
+        compare_text=payload.compare_text,
         nlp_result=payload.nlp_result,
         vision_result=payload.vision_result,
         decision_report=payload.decision_report,
+        collection_id=payload.collection_id,
+        priorities=payload.priorities,
+        alternatives=payload.alternatives,
+    )
+
+
+async def genai_assistant_upload_controller(
+    query: str,
+    mode: str,
+    provider: str,
+    enable_fallback: bool,
+    session_id: Optional[str],
+    selected_modules: Optional[str],
+    dataset_id: Optional[str],
+    model_id: Optional[str],
+    text_input: Optional[str],
+    collection_id: str,
+    priorities: Optional[str],
+    image_file: Optional[UploadFile],
+    nlp_result_json: Optional[str],
+    vision_result_json: Optional[str],
+    decision_report_json: Optional[str],
+    settings: Settings,
+) -> Dict[str, Any]:
+    mods = [m.strip() for m in selected_modules.split(",") if m.strip()] if selected_modules else None
+    prio_list = [p.strip() for p in priorities.split(",") if p.strip()] if priorities else None
+    nlp_res = json.loads(nlp_result_json) if nlp_result_json and nlp_result_json.strip() else None
+    vis_res = json.loads(vision_result_json) if vision_result_json and vision_result_json.strip() else None
+    dec_res = json.loads(decision_report_json) if decision_report_json and decision_report_json.strip() else None
+
+    return await AIModulesService(settings).run_genai_assistant_upload(
+        query=query,
+        mode=mode,
+        provider=provider,
+        enable_fallback=enable_fallback,
+        session_id=session_id,
+        selected_modules=mods,
+        dataset_id=dataset_id or None,
+        model_id=model_id or None,
+        text_input=text_input or None,
+        collection_id=collection_id or "default",
+        priorities=prio_list,
+        image_file=image_file,
+        nlp_result=nlp_res,
+        vision_result=vis_res,
+        decision_report=dec_res,
     )
 
 

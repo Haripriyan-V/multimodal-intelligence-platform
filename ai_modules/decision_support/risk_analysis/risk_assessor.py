@@ -143,13 +143,33 @@ def assess_uncertainty_and_risk(
             limitations.append(str(sent["fallback_reason"]))
 
     if vision_result:
+        pd_res = vision_result.get("plant_disease") or {}
+        if pd_res.get("status") == "uncertain":
+            risk_flags.append(
+                {
+                    "category": "uncertain_plant_disease",
+                    "severity": "medium",
+                    "detail": pd_res.get("message") or "Plant disease prediction confidence was below calibrated threshold.",
+                }
+            )
+        elif pd_res.get("status") == "completed" and not pd_res.get("is_healthy"):
+            risk_flags.append(
+                {
+                    "category": "plant_disease_detected",
+                    "severity": "medium",
+                    "detail": (
+                        f"Detected {pd_res.get('plant_species')} — {pd_res.get('disease_name')} "
+                        f"(confidence {pd_res.get('confidence')}). Confirm with field scouting."
+                    ),
+                }
+            )
         cls_res = vision_result.get("classification") or {}
         if cls_res.get("status") == "pretrained_model_required":
             limitations.append(
                 "Visual semantic labels were skipped because pretrained vision weights were unavailable."
             )
         top_preds = cls_res.get("predictions") or []
-        if top_preds and top_preds[0].get("confidence", 1.0) < 0.35:
+        if top_preds and top_preds[0].get("confidence", 1.0) < 0.35 and pd_res.get("status") != "completed":
             risk_flags.append(
                 {
                     "category": "low_visual_confidence",

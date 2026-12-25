@@ -41,17 +41,17 @@ export default function DataPreviewTable({ previewData, title = 'Preview Your Da
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-      <div className="bg-teal-50/70 px-5 py-3 border-b border-teal-200 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-teal-50/70 px-5 py-3.5 border-b border-teal-200 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+          <h2 className="text-[16px] sm:text-[17px] font-semibold text-slate-900 flex items-center gap-2">
             <Table className="w-4 h-4 text-[#0D9488]" />
             {title}
           </h2>
-          <p className="text-[11px] text-slate-600">
+          <p className="text-[13px] text-slate-600 mt-0.5">
             Showing the first {rows.length} rows so you can verify columns, data types, and blank cells.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs text-slate-700">
+        <div className="flex flex-wrap gap-2 text-[12.5px] text-slate-700">
           <span className="px-2.5 py-0.5 rounded-full bg-white border border-teal-200 font-medium">
             {previewData.rows} rows
           </span>
@@ -65,13 +65,13 @@ export default function DataPreviewTable({ previewData, title = 'Preview Your Da
       </div>
 
       <div className="overflow-x-auto">
-        <table className="min-w-full text-xs text-left">
+        <table className="min-w-full text-[13.5px] text-left">
           <thead className="bg-[#f6f8fa] text-[#1f2328] border-b border-[#d0d7de]">
             <tr>
               {columns.map((col) => (
                 <th key={col} className="px-3.5 py-2.5 font-semibold whitespace-nowrap">
                   <div>{col}</div>
-                  <div className="text-[11px] font-normal text-[#59636e]">
+                  <div className="text-[11.5px] font-normal text-[#59636e]">
                     {friendlyTypeLabel(previewData.dtypes?.[col])}
                     {previewData.missing_counts?.[col] > 0
                       ? ` • ${previewData.missing_counts[col]} blank`

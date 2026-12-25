@@ -120,20 +120,20 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
     <div className="min-h-screen flex flex-col bg-[#F4F6FA] text-slate-900">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
         {/* Top Utility Row */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => handleNavClick('overview')}
-            className="flex items-center gap-2.5 text-left group shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg"
+            className="flex items-center gap-3 text-left group shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg"
           >
             <span className="h-9 w-9 rounded-lg bg-[#2563EB] text-white flex items-center justify-center shrink-0 shadow-sm">
               <Layers className="w-4 h-4" />
             </span>
             <div>
-              <span className="font-bold text-sm sm:text-base text-slate-900 tracking-tight group-hover:text-[#2563EB] transition-colors block leading-tight">
+              <span className="font-semibold text-[18px] sm:text-[20px] text-slate-900 tracking-tight group-hover:text-[#2563EB] transition-colors block leading-tight">
                 Multimodal Intelligence
               </span>
-              <span className="text-[10px] text-slate-500 hidden sm:block">
+              <span className="text-[12px] text-slate-500 hidden sm:block leading-tight">
                 AI Analytics &amp; Decision Support Platform
               </span>
             </div>
@@ -150,31 +150,33 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
                 onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
                 placeholder="Search modules, datasets, or models..."
                 aria-label="Search modules, datasets, or models"
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#F4F6FA] border border-slate-200 rounded-lg text-slate-900 placeholder-slate-500 focus:bg-white focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+                className="w-full pl-9 pr-3 py-2 text-[14px] bg-[#F4F6FA] border border-slate-200 rounded-lg text-slate-900 placeholder-slate-500 focus:bg-white focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
               />
               {searchFocused && searchQuery.trim() && (
-                <div className="absolute right-0 mt-1.5 w-full min-w-[260px] bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-40">
+                <div className="absolute right-0 mt-1.5 w-full min-w-[280px] bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-40">
                   {searchResults.length > 0 ? (
                     searchResults.map((res, idx) => (
                       <button
                         key={idx}
                         type="button"
                         onMouseDown={() => res.onSelect()}
-                        className="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center justify-between gap-2"
+                        className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
-                          <div className="text-xs font-medium text-slate-900 truncate">
+                          <div className="text-[13.5px] font-medium text-slate-900 truncate">
                             {res.label}
                           </div>
-                          <div className="text-[11px] text-slate-500 truncate">{res.sub}</div>
+                          <div className="text-[12px] text-slate-500 truncate">{res.sub}</div>
                         </div>
-                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#F4F6FA] border border-slate-200 text-slate-600 shrink-0">
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F4F6FA] border border-slate-200 text-slate-600 shrink-0">
                           {res.type}
                         </span>
                       </button>
                     ))
                   ) : (
-                    <div className="px-3 py-2 text-xs text-slate-500">No matching items found.</div>
+                    <div className="px-3.5 py-2.5 text-[13px] text-slate-500">
+                      No matching items found.
+                    </div>
                   )}
                 </div>
               )}
@@ -184,7 +186,7 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
               <button
                 type="button"
                 onClick={() => setSettingsOpen((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[13.5px] font-medium text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                 aria-label="Workspace settings and system status"
                 aria-expanded={settingsOpen}
               >
@@ -194,30 +196,30 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
                   }`}
                 />
                 <span className="hidden md:inline">{statusText}</span>
-                <Settings className="w-3.5 h-3.5 text-slate-500" />
+                <Settings className="w-4 h-4 text-slate-500" />
                 <span className="hidden sm:inline">Workspace</span>
               </button>
 
               {settingsOpen && (
                 <div className="absolute right-0 mt-1.5 w-80 bg-white border border-slate-200 rounded-xl shadow-lg p-4 z-40 space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                    <span className="text-xs font-semibold text-slate-900">
+                    <span className="text-[14px] font-semibold text-slate-900">
                       Workspace &amp; Backend Status
                     </span>
                     <button
                       type="button"
                       onClick={refreshHealth}
-                      className="inline-flex items-center gap-1 text-xs text-[#2563EB] hover:underline"
+                      className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#2563EB] hover:underline"
                     >
-                      <RefreshCw className="w-3 h-3" />
+                      <RefreshCw className="w-3.5 h-3.5" />
                       Recheck
                     </button>
                   </div>
-                  <div className="space-y-1.5 text-xs">
+                  <div className="space-y-2 text-[13px]">
                     <div className="flex justify-between gap-2">
                       <span className="text-slate-500">Server Status</span>
                       <span
-                        className={`font-semibold ${
+                        className={`font-medium ${
                           isChecking
                             ? 'text-amber-600'
                             : isHealthy
@@ -230,19 +232,19 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
                     </div>
                     <div className="flex justify-between gap-2">
                       <span className="text-slate-500">Active Dataset</span>
-                      <span className="font-mono text-[11px] text-slate-900 truncate">
+                      <span className="font-mono text-[12px] text-slate-900 truncate">
                         {selectedDatasetId || 'None'}
                       </span>
                     </div>
                     <div className="flex justify-between gap-2">
                       <span className="text-slate-500">Active Model</span>
-                      <span className="font-mono text-[11px] text-slate-900 truncate">
+                      <span className="font-mono text-[12px] text-slate-900 truncate">
                         {selectedModelId || 'None'}
                       </span>
                     </div>
-                    <div className="flex justify-between gap-2 pt-1.5 border-t border-slate-100">
+                    <div className="flex justify-between gap-2 pt-2 border-t border-slate-100">
                       <span className="text-slate-500">API Endpoint</span>
-                      <span className="font-mono text-[11px] text-slate-500 truncate">
+                      <span className="font-mono text-[12px] text-slate-500 truncate">
                         {api.baseUrl}
                       </span>
                     </div>
@@ -254,7 +256,7 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="md:hidden p-1.5 rounded-lg border border-slate-200 text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="md:hidden p-2 rounded-lg border border-slate-200 text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
             >
@@ -263,7 +265,7 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
           </div>
         </div>
 
-        {/* Dedicated 8-Module Navigation Bar with Per-Module Color Icons & Active Indicators */}
+        {/* Dedicated 8-Module Navigation Bar */}
         <div className="hidden md:block bg-white border-t border-slate-100">
           <nav
             className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-1.5"
@@ -279,14 +281,14 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => handleNavClick(item.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-medium border transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13.5px] font-medium border transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                     active
                       ? theme.navActive
                       : 'text-slate-600 border-transparent hover:text-slate-900 hover:bg-[#F4F6FA]'
                   }`}
                 >
                   <Icon
-                    className={`w-3.5 h-3.5 shrink-0 ${
+                    className={`w-4 h-4 shrink-0 ${
                       active ? theme.textAccent : 'text-slate-400'
                     }`}
                   />
@@ -298,13 +300,13 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
         </div>
 
         {/* Active Context Strip */}
-        <div className="bg-[#F4F6FA] border-t border-slate-200 px-4 sm:px-6 py-1.5">
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <div className="bg-[#F4F6FA] border-t border-slate-200 px-4 sm:px-6 py-2">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-slate-600">
             <div className="flex flex-wrap items-center gap-3 min-w-0">
               <span className="inline-flex items-center gap-1.5">
                 <Database className="w-3.5 h-3.5 text-[#0D9488]" />
                 <span>Active dataset:</span>
-                <span className="font-mono text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded-md truncate max-w-[220px]">
+                <span className="font-mono text-[12px] text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded-md truncate max-w-[220px]">
                   {selectedDatasetId || 'None selected'}
                 </span>
               </span>
@@ -312,14 +314,14 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
               <span className="inline-flex items-center gap-1.5">
                 <Brain className="w-3.5 h-3.5 text-[#7C3AED]" />
                 <span>Active model:</span>
-                <span className="font-mono text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded-md truncate max-w-[220px]">
+                <span className="font-mono text-[12px] text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded-md truncate max-w-[220px]">
                   {selectedModelId || 'None trained yet'}
                 </span>
               </span>
             </div>
             <div className="hidden sm:flex items-center gap-1.5">
               <CheckCircle2
-                className={`w-3.5 h-3.5 ${isHealthy ? 'text-[#16A34A]' : 'text-red-600'}`}
+                className={`w-4 h-4 ${isHealthy ? 'text-[#16A34A]' : 'text-red-600'}`}
               />
               <span className="font-medium">
                 {isChecking ? 'Checking server...' : isHealthy ? 'Backend Ready' : 'Server Offline'}
@@ -338,7 +340,7 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search modules, datasets, or models..."
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#F4F6FA] border border-slate-200 rounded-lg text-slate-900"
+                className="w-full pl-9 pr-3 py-2 text-[14px] bg-[#F4F6FA] border border-slate-200 rounded-lg text-slate-900"
               />
               {searchQuery.trim() && (
                 <div className="mt-1 bg-white border border-slate-200 rounded-lg py-1">
@@ -348,14 +350,14 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
                         key={idx}
                         type="button"
                         onClick={() => res.onSelect()}
-                        className="w-full px-3 py-1.5 text-left text-xs hover:bg-slate-50 flex justify-between"
+                        className="w-full px-3 py-2 text-left text-[13px] hover:bg-slate-50 flex justify-between"
                       >
                         <span className="truncate">{res.label}</span>
                         <span className="text-slate-500 shrink-0 ml-2">{res.type}</span>
                       </button>
                     ))
                   ) : (
-                    <div className="px-3 py-1.5 text-xs text-slate-500">No matches.</div>
+                    <div className="px-3 py-2 text-[13px] text-slate-500">No matches.</div>
                   )}
                 </div>
               )}
@@ -371,13 +373,13 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     onClick={() => handleNavClick(item.id)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-left border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-[13.5px] font-medium text-left border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                       active
                         ? theme.navActive
                         : 'text-slate-700 bg-[#F4F6FA] border-transparent hover:bg-slate-200/60'
                     }`}
                   >
-                    <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? theme.textAccent : 'text-slate-500'}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? theme.textAccent : 'text-slate-500'}`} />
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
@@ -390,9 +392,9 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6">{children}</main>
 
       <footer className="bg-white border-t border-slate-200 mt-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[12.5px] text-slate-500">
           <div className="space-y-1">
-            <div className="font-semibold text-slate-800">
+            <div className="font-semibold text-[13.5px] text-slate-800">
               An Integrated AI-Powered Multimodal Intelligence &amp; Decision Support Platform
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -413,19 +415,19 @@ export default function DashboardLayout({ activeTab, onSelectTab, children }) {
                 onClick={refreshHealth}
                 className="text-[#2563EB] hover:underline inline-flex items-center gap-1 font-medium"
               >
-                <RefreshCw className="w-3 h-3" />
+                <RefreshCw className="w-3.5 h-3.5" />
                 Refresh Status
               </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4 text-[13px]">
             {NAV_ITEMS.slice(0, 6).map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className="hover:text-[#2563EB] transition-colors"
+                className="hover:text-[#2563EB] transition-colors font-medium"
               >
                 {item.label}
               </button>

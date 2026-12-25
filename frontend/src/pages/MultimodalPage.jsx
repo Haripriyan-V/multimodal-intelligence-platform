@@ -30,6 +30,7 @@ import {
   PageIntro,
   PlainSummaryBox,
 } from '../components/SimpleUi';
+import MarkdownRenderer from '../components/MarkdownRenderer';
 import { getModuleTheme } from '../utils/theme';
 
 const MODALITY_OVERVIEW = [
@@ -209,9 +210,11 @@ export default function MultimodalPage() {
       />
 
       {/* Available Modalities Overview Grid */}
-      <section className="space-y-3">
-        <h2 className="text-sm font-bold text-slate-900">Available Modalities in This Workspace</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      <section className="space-y-3.5">
+        <h2 className="text-[17px] sm:text-[18px] font-semibold text-slate-900">
+          Available Modalities in This Workspace
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {MODALITY_OVERVIEW.map((mod) => {
             const Icon = mod.icon;
             const theme = getModuleTheme(mod.id);
@@ -227,25 +230,25 @@ export default function MultimodalPage() {
                     >
                       <Icon className="w-4 h-4" />
                     </span>
-                    <h3 className="text-sm font-bold text-slate-900">{mod.title}</h3>
+                    <h3 className="text-[15px] font-semibold text-slate-900">{mod.title}</h3>
                   </div>
-                  <p className="text-xs text-slate-600">{mod.does}</p>
-                  <div className="text-[11px] space-y-0.5 text-slate-500">
+                  <p className="text-[13.5px] text-slate-600 leading-[1.55]">{mod.does}</p>
+                  <div className="text-[12.5px] space-y-0.5 text-slate-500">
                     <div>
-                      <strong className="text-slate-700">Input:</strong> {mod.input}
+                      <strong className="text-slate-700 font-medium">Input:</strong> {mod.input}
                     </div>
                     <div>
-                      <strong className="text-slate-700">Output:</strong> {mod.output}
+                      <strong className="text-slate-700 font-medium">Output:</strong> {mod.output}
                     </div>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => focusElement(mod.targetInputId)}
-                  className={`inline-flex items-center gap-1 text-xs font-semibold ${theme.textAccent} hover:underline w-fit`}
+                  className={`inline-flex items-center gap-1 text-[13px] font-semibold ${theme.textAccent} hover:underline w-fit`}
                 >
                   Configure below
-                  <ArrowRight className="w-3 h-3" />
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             );
@@ -263,14 +266,14 @@ export default function MultimodalPage() {
           <div className="p-5 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div>
-                <label htmlFor="mm-dataset-select" className="block text-xs font-medium text-slate-800 mb-1">
+                <label htmlFor="mm-dataset-select" className="block text-[13.5px] font-medium text-slate-800 mb-1.5">
                   Spreadsheet (Optional)
                 </label>
                 <select
                   id="mm-dataset-select"
                   value={selectedDatasetId}
                   onChange={(e) => setSelectedDatasetId(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#2563EB]"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2 text-[14px] text-slate-900 focus:outline-none focus:border-[#2563EB]"
                 >
                   <option value="">None (skip spreadsheet)</option>
                   {datasets.map((d) => (
@@ -281,20 +284,20 @@ export default function MultimodalPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-800 mb-1">
+                <label className="block text-[13.5px] font-medium text-slate-800 mb-1.5">
                   Upload Text Document (Optional — .txt, .md, .csv, .docx, .pdf)
                 </label>
                 <input
                   type="file"
                   accept=".txt,.md,.csv,.docx,.pdf"
                   onChange={(e) => setTextFile(e.target.files?.[0] || null)}
-                  className="block w-full text-xs text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-1.5"
+                  className="block w-full text-[13.5px] text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-1.5"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="mm-text-input" className="block text-xs font-medium text-slate-800 mb-1">
+              <label htmlFor="mm-text-input" className="block text-[13.5px] font-medium text-slate-800 mb-1.5">
                 Written Notes, Reviews, or News (Optional)
               </label>
               <textarea
@@ -303,13 +306,13 @@ export default function MultimodalPage() {
                 value={textInput}
                 onChange={(e) => setTextInput(e.target.value)}
                 placeholder="Paste customer comments, feedback, or market updates..."
-                className="w-full bg-white border border-slate-200 rounded-lg p-3 text-xs text-slate-900 focus:outline-none focus:border-[#2563EB]"
+                className="w-full bg-white border border-slate-200 rounded-lg p-3 text-[14px] text-slate-900 focus:outline-none focus:border-[#2563EB]"
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div>
-                <label htmlFor="mm-image-input" className="block font-medium text-slate-800 mb-1">
+                <label htmlFor="mm-image-input" className="block text-[13.5px] font-medium text-slate-800 mb-1.5">
                   Picture (Optional — .png, .jpg, .webp)
                 </label>
                 <input
@@ -317,18 +320,18 @@ export default function MultimodalPage() {
                   type="file"
                   accept=".png,.jpg,.jpeg,.bmp,.webp"
                   onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                  className="block w-full text-xs text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-1.5"
+                  className="block w-full text-[13.5px] text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-1.5"
                 />
               </div>
               <div>
-                <label className="block font-medium text-slate-800 mb-1">
+                <label className="block text-[13.5px] font-medium text-slate-800 mb-1.5">
                   Short Video Clip (Optional — .mp4, .avi, .mov)
                 </label>
                 <input
                   type="file"
                   accept=".mp4,.avi,.mov,.webm"
                   onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
-                  className="block w-full text-xs text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-1.5"
+                  className="block w-full text-[13.5px] text-slate-600 bg-white border border-slate-200 rounded-lg px-3 py-1.5"
                 />
               </div>
             </div>
@@ -344,13 +347,13 @@ export default function MultimodalPage() {
           <div className="p-5 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-medium text-slate-800 mb-1">
+                <label className="block text-[13.5px] font-medium text-slate-800 mb-1.5">
                   Preset Focus Area
                 </label>
                 <select
                   value={scenario}
                   onChange={(e) => handleScenarioChange(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2 text-[14px] text-slate-900"
                 >
                   <option value="business_intelligence">Business &amp; Customer Insights</option>
                   <option value="financial_analysis">Financial &amp; Market Insights</option>
@@ -358,7 +361,7 @@ export default function MultimodalPage() {
                 </select>
               </div>
               <div>
-                <label htmlFor="mm-goal-input" className="block text-xs font-medium text-slate-800 mb-1">
+                <label htmlFor="mm-goal-input" className="block text-[13.5px] font-medium text-slate-800 mb-1.5">
                   Your Question or Goal
                 </label>
                 <input
@@ -366,14 +369,14 @@ export default function MultimodalPage() {
                   type="text"
                   value={contextGoal}
                   onChange={(e) => setContextGoal(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3.5 py-2 text-[14px] text-slate-900"
                 />
               </div>
             </div>
 
             <div id="mm-ml-section">
               <AdvancedSection title="Advanced Settings (Optional ML prediction task, vision & AI writer)">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[13.5px]">
                   <div>
                     <label className="block font-medium text-slate-800 mb-1">
                       Prediction Task on Spreadsheet
@@ -381,7 +384,7 @@ export default function MultimodalPage() {
                     <select
                       value={mlTaskType}
                       onChange={(e) => setMlTaskType(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-slate-900"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
                     >
                       <option value="">
                         Use active model ({models.length > 0 ? 'if selected' : 'none saved'})
@@ -399,7 +402,7 @@ export default function MultimodalPage() {
                       value={mlTargetColumn}
                       disabled={!mlTaskType || mlTaskType === 'clustering'}
                       onChange={(e) => setMlTargetColumn(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-slate-900 disabled:bg-slate-100"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900 disabled:bg-slate-100"
                     >
                       <option value="">Choose column</option>
                       {cols.map((c) => (
@@ -410,7 +413,7 @@ export default function MultimodalPage() {
                     </select>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-800 pt-1">
+                <div className="flex flex-wrap items-center gap-4 text-[13.5px] text-slate-800 pt-1">
                   <label className="inline-flex items-center gap-1.5">
                     <input
                       type="checkbox"
@@ -432,7 +435,7 @@ export default function MultimodalPage() {
                     <select
                       value={genaiProvider}
                       onChange={(e) => setGenaiProvider(e.target.value)}
-                      className="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs"
+                      className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[13.5px]"
                     >
                       <option value="auto">Auto (Best Configured Key)</option>
                       <option value="gemini">Google Gemini</option>
@@ -453,7 +456,7 @@ export default function MultimodalPage() {
               id="mm-run-btn"
               type="submit"
               disabled={running}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-xs font-semibold text-white shadow-sm disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-[13.5px] font-semibold text-white shadow-sm disabled:opacity-50"
             >
               {running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
               {running ? 'Running Combined Analysis...' : 'Run Combined Analysis'}
@@ -472,7 +475,9 @@ export default function MultimodalPage() {
       {res && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-slate-900">Step 4: Unified Multimodal Results</h2>
+            <h2 className="text-[17px] sm:text-[18px] font-semibold text-slate-900">
+              Step 4: Unified Multimodal Results
+            </h2>
             {res.results?.decision_support?.markdown_report && (
               <button
                 type="button"
@@ -483,9 +488,9 @@ export default function MultimodalPage() {
                     'text/markdown;charset=utf-8'
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[13.5px] font-medium text-slate-800 shadow-sm"
               >
-                <Download className="w-3.5 h-3.5 text-[#2563EB]" />
+                <Download className="w-4 h-4 text-[#2563EB]" />
                 Download Combined Report (.md)
               </button>
             )}
@@ -549,8 +554,8 @@ export default function MultimodalPage() {
                 </span>
               }
             >
-              <div className="p-5 text-xs sm:text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
-                {res.results.generative_ai.response}
+              <div className="p-5">
+                <MarkdownRenderer content={res.results.generative_ai.response} />
               </div>
             </ModuleCard>
           )}
@@ -606,19 +611,31 @@ export default function MultimodalPage() {
 
             {res.results.computer_vision && (
               <ModuleCard moduleId="vision" icon={Eye} title="Picture / Video Findings">
-                <div className="p-5 space-y-2 text-xs">
-                  {res.results.computer_vision.classification?.predictions?.[0] && (
+                <div className="p-5 space-y-2.5 text-[14px]">
+                  {res.results.computer_vision.plant_disease?.status === 'completed' ? (
                     <div>
-                      Recognized:{' '}
+                      Plant Disease:{' '}
                       <strong>
-                        {res.results.computer_vision.classification.predictions[0].label}
+                        {res.results.computer_vision.plant_disease.plant_species} —{' '}
+                        {res.results.computer_vision.plant_disease.disease_name}
                       </strong>{' '}
-                      (
-                      {Math.round(
-                        res.results.computer_vision.classification.predictions[0].confidence * 100
-                      )}
-                      % certainty)
+                      ({Math.round((res.results.computer_vision.plant_disease.confidence || 0) * 100)}
+                      % confidence)
                     </div>
+                  ) : (
+                    res.results.computer_vision.classification?.predictions?.[0] && (
+                      <div>
+                        Recognized:{' '}
+                        <strong>
+                          {res.results.computer_vision.classification.predictions[0].label}
+                        </strong>{' '}
+                        (
+                        {Math.round(
+                          res.results.computer_vision.classification.predictions[0].confidence * 100
+                        )}
+                        % certainty)
+                      </div>
+                    )
                   )}
                   {res.results.computer_vision.object_detection?.annotated_image_base64_png && (
                     <img

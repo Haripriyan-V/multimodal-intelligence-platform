@@ -22,4 +22,6 @@ def generate_decision_report_controller(
         nlp_result=payload.nlp_result,
         vision_result=payload.vision_result,
         model_comparison=payload.model_comparison,
+        priorities=payload.priorities,
+        alternatives=payload.alternatives,
     )

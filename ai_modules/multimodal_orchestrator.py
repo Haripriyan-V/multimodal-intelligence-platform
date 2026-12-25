@@ -11,6 +11,7 @@ import pandas as pd
 from ai_modules.computer_vision import (
     analyze_video_frames,
     classify_image_pretrained,
+    classify_plant_disease,
     detect_objects_yolo,
     segment_image_semantic,
 )
@@ -156,11 +157,18 @@ def run_multimodal_pipeline(
         vision_payload: Dict[str, Any] = {}
         if image_bytes:
             try:
+                weights_dir = Path(models_dir) / "pretrained"
+                try:
+                    vision_payload["plant_disease"] = classify_plant_disease(
+                        image_bytes, top_k=5, weights_dir=weights_dir
+                    )
+                except Exception as pd_exc:
+                    vision_payload["plant_disease_error"] = str(pd_exc)
                 vision_payload["classification"] = classify_image_pretrained(image_bytes, top_k=5)
                 if run_cv_detection:
                     try:
                         vision_payload["object_detection"] = detect_objects_yolo(
-                            image_bytes, weights_dir=Path(models_dir) / "pretrained"
+                            image_bytes, weights_dir=weights_dir
                         )
                     except Exception as det_exc:
                         vision_payload["object_detection_error"] = str(det_exc)

@@ -97,13 +97,13 @@ export default function DatasetUploadPanel({ onUploaded }) {
     <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
       <div className="bg-teal-50/70 px-5 py-3.5 border-b border-teal-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-            <span className="h-7 w-7 rounded-lg bg-teal-100 text-[#0D9488] flex items-center justify-center shrink-0">
+          <h2 className="text-[16px] sm:text-[17px] font-semibold text-slate-900 flex items-center gap-2">
+            <span className="h-8 w-8 rounded-lg bg-teal-100 text-[#0D9488] flex items-center justify-center shrink-0">
               <Database className="w-4 h-4" />
             </span>
             1. Data Collection — Choose or Upload a Spreadsheet
           </h2>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className="text-[13px] text-slate-600 mt-0.5">
             Select a built-in sample dataset or upload your own CSV / Excel (.xlsx, .xls) file (up to 25 MB).
           </p>
         </div>
@@ -116,10 +116,10 @@ export default function DatasetUploadPanel({ onUploaded }) {
               refreshDatasets();
             }}
             disabled={loadingDatasets}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-800 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[13.5px] font-medium text-slate-800 disabled:opacity-50"
             title="Refresh file list"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loadingDatasets ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loadingDatasets ? 'animate-spin' : ''}`} />
             Refresh
           </button>
 
@@ -140,16 +140,16 @@ export default function DatasetUploadPanel({ onUploaded }) {
                 fileInputRef.current?.click();
               }
             }}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13.5px] font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] ${
               uploading
                 ? 'bg-slate-200 text-slate-600 cursor-wait'
                 : 'bg-[#0D9488] hover:bg-teal-700 text-white shadow-sm'
             }`}
           >
             {uploading ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <Upload className="w-3.5 h-3.5" />
+              <Upload className="w-4 h-4" />
             )}
             {uploading ? 'Uploading...' : 'Upload Spreadsheet'}
           </label>
@@ -217,9 +217,9 @@ export default function DatasetUploadPanel({ onUploaded }) {
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#1f2328] truncate">{ds.filename}</div>
-                    <div className="flex items-center gap-2 text-[11px] text-[#59636e] mt-0.5">
-                      <span className="px-1.5 py-0.2 rounded bg-[#f6f8fa] border border-[#d0d7de] text-[#59636e] text-[10px]">
+                    <div className="text-[13.5px] font-medium text-[#1f2328] truncate">{ds.filename}</div>
+                    <div className="flex items-center gap-2 text-[12px] text-[#59636e] mt-0.5">
+                      <span className="px-1.5 py-0.2 rounded bg-[#f6f8fa] border border-[#d0d7de] text-[#59636e] text-[11px]">
                         {categoryLabel}
                       </span>
                       <span>{formatBytes(ds.size_bytes)}</span>

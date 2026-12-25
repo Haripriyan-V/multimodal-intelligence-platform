@@ -31,6 +31,8 @@ class DecisionService:
         nlp_result: Optional[Dict[str, Any]] = None,
         vision_result: Optional[Dict[str, Any]] = None,
         model_comparison: Optional[Dict[str, Any]] = None,
+        priorities: Optional[List[str]] = None,
+        alternatives: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         if not dataset_id and not model_id and not nlp_result and not vision_result:
             raise ValueError(
@@ -67,6 +69,8 @@ class DecisionService:
             nlp_result=nlp_result,
             vision_result=vision_result,
             model_comparison_raw=model_comparison,
+            priorities=priorities,
+            alternatives=alternatives,
         )
         self.store.save_decision_report(report)
         return report

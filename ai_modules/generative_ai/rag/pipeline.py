@@ -13,6 +13,7 @@ import faiss
 import httpx
 import numpy as np
 
+from ai_modules.generative_ai.chatbots.assistant import _clean_markdown_response
 from ai_modules.generative_ai.embeddings.embedder import TextEmbedder
 from ai_modules.generative_ai.llm.provider import (
     BaseLLMProvider,
@@ -284,14 +285,15 @@ class RagDocumentIndex:
         )
         system_prompt = (
             "You are a document-grounded question answering assistant. "
-            "Answer ONLY using facts directly supported by the retrieved source excerpts below. "
+            "Answer the user's exact question clearly in clean Markdown (short headings and bullet points when helpful) "
+            "using ONLY facts directly supported by the retrieved source excerpts below. "
             "Always cite source filenames in brackets such as [filename]. "
             "If the excerpts do not contain enough information to answer, explicitly say so and do NOT guess."
         )
         user_prompt = (
             f"Question: {question.strip()}\n\n"
             f"Retrieved Document Excerpts:\n{context_blocks}\n\n"
-            "Provide a clear, concise answer grounded strictly in these excerpts with source citations."
+            "Provide a clear, accurate, concise answer grounded strictly in these excerpts with source citations."
         )
 
         candidates: List[Tuple[str, Optional[str], Optional[str]]] = [
@@ -320,13 +322,13 @@ class RagDocumentIndex:
                     prompt=user_prompt,
                     system_prompt=system_prompt,
                     temperature=0.1,
-                    max_tokens=500,
+                    max_tokens=800,
                 )
                 return {
                     "status": "completed",
                     "grounded": True,
                     "question": question.strip(),
-                    "answer": llm_out["content"].strip(),
+                    "answer": _clean_markdown_response(llm_out["content"]),
                     "sources": sources,
                     "embedding_backend": backend,
                     "embedding_fallback_reason": fallback_reason,

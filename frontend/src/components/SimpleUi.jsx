@@ -15,12 +15,12 @@ export function HelpTooltip({ text }) {
         aria-label="More information"
         className="text-slate-400 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-full"
       >
-        <HelpCircle className="w-3.5 h-3.5" />
+        <HelpCircle className="w-4 h-4" />
       </button>
       {open && (
         <span
           role="tooltip"
-          className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 w-60 p-2.5 rounded-lg bg-slate-900 text-white text-[11px] leading-relaxed shadow-lg z-40 pointer-events-none"
+          className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 w-64 p-3 rounded-lg bg-slate-900 text-white text-[12px] leading-relaxed shadow-lg z-40 pointer-events-none"
         >
           {text}
         </span>
@@ -55,16 +55,18 @@ export function PageIntro({
               <Icon className="w-5 h-5" />
             </span>
           )}
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             {badge && (
               <span
-                className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${theme.badge}`}
+                className={`inline-block text-[12px] font-medium px-2.5 py-0.5 rounded-full border ${theme.badge}`}
               >
                 {badge}
               </span>
             )}
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">{title}</h1>
-            <p className="text-sm text-slate-600 leading-relaxed max-w-3xl">{description}</p>
+            <h1 className="text-[20px] sm:text-[22px] font-semibold text-slate-900 tracking-tight leading-[1.3]">
+              {title}
+            </h1>
+            <p className="text-[14px] text-slate-600 leading-[1.6] max-w-3xl">{description}</p>
           </div>
         </div>
 
@@ -73,9 +75,9 @@ export function PageIntro({
             type="button"
             onClick={() => setGuideOpen((p) => !p)}
             aria-expanded={guideOpen}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium shrink-0 transition-colors ${theme.badge} hover:opacity-90`}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border text-[13px] font-medium shrink-0 transition-colors ${theme.badge} hover:opacity-90`}
           >
-            <HelpCircle className="w-3.5 h-3.5" />
+            <HelpCircle className="w-4 h-4" />
             {guideOpen ? 'Hide Beginner Guide' : 'How Does This Tool Work?'}
           </button>
         )}
@@ -83,13 +85,13 @@ export function PageIntro({
 
       {(example || helpText) && (
         <div
-          className={`flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5 text-xs text-slate-700 ${theme.softBg} border ${theme.border} rounded-lg px-4 py-2.5`}
+          className={`flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-6 text-[13px] text-slate-700 ${theme.softBg} border ${theme.border} rounded-lg px-4 py-3 leading-[1.5]`}
         >
           {example && (
             <div className="flex items-start sm:items-center gap-2">
               <Lightbulb className={`w-4 h-4 ${theme.textAccent} shrink-0 mt-0.5 sm:mt-0`} />
               <span>
-                <strong className="text-slate-900 font-semibold">Example: </strong>
+                <strong className="text-slate-900 font-medium">Example: </strong>
                 {example}
               </span>
             </div>
@@ -114,10 +116,10 @@ export function PageIntro({
           ].map((item) => (
             <div
               key={item.q}
-              className="bg-[#F4F6FA] border border-slate-200 rounded-lg p-3 space-y-1 text-xs"
+              className="bg-[#F4F6FA] border border-slate-200 rounded-lg p-3.5 space-y-1 text-[13px]"
             >
-              <div className="font-semibold text-slate-900">{item.q}</div>
-              <p className="text-slate-600 leading-relaxed">{item.a}</p>
+              <div className="font-medium text-slate-900">{item.q}</div>
+              <p className="text-slate-600 leading-[1.5]">{item.a}</p>
             </div>
           ))}
         </div>
@@ -146,14 +148,18 @@ export function ModuleCard({
         <div className="flex items-center gap-2.5 min-w-0">
           {Icon && (
             <span
-              className={`h-7 w-7 rounded-lg ${theme.iconBg} flex items-center justify-center shrink-0`}
+              className={`h-8 w-8 rounded-lg ${theme.iconBg} flex items-center justify-center shrink-0`}
             >
               <Icon className="w-4 h-4" />
             </span>
           )}
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-slate-900 truncate">{title}</h2>
-            {subtitle && <p className="text-[11px] text-slate-600">{subtitle}</p>}
+            <h2 className="text-[16px] sm:text-[17px] font-semibold text-slate-900 leading-[1.35]">
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="text-[13px] text-slate-600 leading-[1.45] mt-0.5">{subtitle}</p>
+            )}
           </div>
         </div>
         {action && <div className="shrink-0">{action}</div>}
@@ -176,7 +182,7 @@ export function AdvancedSection({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full px-4 py-2.5 bg-slate-50 hover:bg-slate-100 text-left flex items-center justify-between gap-2 text-xs font-medium text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+        className="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left flex items-center justify-between gap-2 text-[13.5px] font-medium text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
       >
         <span>{title}</span>
         {open ? (
@@ -198,10 +204,12 @@ export function PlainSummaryBox({
 }) {
   const theme = getModuleTheme(moduleId);
   return (
-    <div className={`${theme.softBg} border ${theme.border} rounded-xl p-4 space-y-1.5 text-xs text-slate-800 shadow-sm`}>
-      <div className={`font-semibold text-sm ${theme.textAccent}`}>{title}</div>
-      {subtitle && <p className="text-slate-600">{subtitle}</p>}
-      <div className="space-y-1 leading-relaxed">{children}</div>
+    <div
+      className={`${theme.softBg} border ${theme.border} rounded-xl p-4 sm:p-5 space-y-1.5 text-[14px] text-slate-800 shadow-sm`}
+    >
+      <div className={`font-semibold text-[15px] ${theme.textAccent}`}>{title}</div>
+      {subtitle && <p className="text-[13px] text-slate-600 leading-[1.5]">{subtitle}</p>}
+      <div className="space-y-1.5 leading-[1.6]">{children}</div>
     </div>
   );
 }
@@ -211,7 +219,7 @@ export function ErrorBanner({ message }) {
   return (
     <div
       role="alert"
-      className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700"
+      className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-[13.5px] text-red-700 leading-[1.5]"
     >
       {message}
     </div>
@@ -221,8 +229,8 @@ export function ErrorBanner({ message }) {
 export function EmptyHint({ title, description }) {
   return (
     <div className="bg-white border border-dashed border-slate-300 rounded-xl p-6 text-center space-y-1.5 shadow-sm">
-      <div className="text-sm font-semibold text-slate-800">{title}</div>
-      <p className="text-xs text-slate-500 max-w-xl mx-auto">{description}</p>
+      <div className="text-[15px] font-semibold text-slate-800">{title}</div>
+      <p className="text-[13.5px] text-slate-500 max-w-xl mx-auto leading-[1.55]">{description}</p>
     </div>
   );
 }

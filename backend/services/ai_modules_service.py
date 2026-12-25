@@ -2,22 +2,30 @@
 
 from __future__ import annotations
 
+import logging
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException, UploadFile
 
 from ai_modules.computer_vision import (
+    SUPPORTED_IMAGE_EXTENSIONS,
     analyze_video_frames,
     apply_image_processing,
     classify_image_extensible,
     classify_image_pretrained,
+    classify_plant_disease,
     detect_objects_yolo,
     extract_image_features,
+    get_supported_plant_classes,
     segment_image_semantic,
 )
+from ai_modules.computer_vision.image_processing.preprocessor import _open_image
 from ai_modules.data_science.data_collection.loader import load_dataset
 from ai_modules.data_science.exploratory_data_analysis.eda import run_eda
 from ai_modules.generative_ai import (
+    ASSISTANT_MODES,
+    INTENT_CATEGORIES,
     RagDocumentIndex,
     build_dataset_query_context,
     get_conversation_store,
@@ -37,9 +45,13 @@ from ai_modules.nlp import (
 )
 from backend.config.settings import Settings
 from backend.database.metadata_store import get_metadata_store
+from backend.services.assistant_router_service import AssistantRouterService
 from backend.services.ml_service import MLService
 from backend.storage import resolve_dataset_local_path
 from backend.utils.file_manager import sanitize_filename
+
+
+logger = logging.getLogger(__name__)
 
 
 class AIModulesService:
@@ -49,6 +61,24 @@ class AIModulesService:
         self.settings = settings
         self.store = get_metadata_store(self.settings)
         self.ml_service = MLService(settings)
+
+    def _validate_image_upload(self, file: UploadFile, content: bytes) -> None:
+        max_bytes = self.settings.max_upload_size_mb * 1024 * 1024
+        if len(content) > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Uploaded image exceeds {self.settings.max_upload_size_mb} MB limit.",
+            )
+        if not content:
+            raise ValueError("Uploaded image file is empty.")
+        if file.filename:
+            ext = Path(file.filename).suffix.lower()
+            if ext and ext not in SUPPORTED_IMAGE_EXTENSIONS:
+                raise ValueError(
+                    f"Unsupported image format '{ext}'. Supported formats: {sorted(SUPPORTED_IMAGE_EXTENSIONS)}"
+                )
+        # Validate decodable image payload early
+        _open_image(content)
 
     @staticmethod
     def analyze_text(
@@ -135,12 +165,7 @@ class AIModulesService:
 
     async def inspect_and_classify_image(self, file: UploadFile) -> Dict[str, Any]:
         content = await file.read()
-        max_bytes = self.settings.max_upload_size_mb * 1024 * 1024
-        if len(content) > max_bytes:
-            raise HTTPException(
-                status_code=413,
-                detail=f"Uploaded image exceeds {self.settings.max_upload_size_mb} MB limit.",
-            )
+        self._validate_image_upload(file, content)
         return classify_image_extensible(
             source=content,
             pretrained_weights_dir=self.settings.models_dir / "pretrained",
@@ -155,33 +180,91 @@ class AIModulesService:
         top_k: int = 5,
     ) -> Dict[str, Any]:
         content = await file.read()
-        max_bytes = self.settings.max_upload_size_mb * 1024 * 1024
-        if len(content) > max_bytes:
-            raise HTTPException(
-                status_code=413,
-                detail=f"Uploaded image exceeds {self.settings.max_upload_size_mb} MB limit.",
-            )
+        self._validate_image_upload(file, content)
 
-        valid_tasks = {"process", "classify", "detect", "segment", "features", "full"}
+        valid_tasks = {"process", "classify", "plant_disease", "detect", "segment", "features", "full"}
         norm_task = task.strip().lower()
         if norm_task not in valid_tasks:
             raise ValueError(f"Unsupported vision task '{task}'. Supported: {sorted(valid_tasks)}")
 
-        out: Dict[str, Any] = {"task": norm_task, "filename": file.filename}
+        weights_dir = self.settings.models_dir / "pretrained"
+        out: Dict[str, Any] = {
+            "task": norm_task,
+            "filename": file.filename,
+            "task_errors": {},
+        }
+
         if norm_task in {"process", "full"}:
-            out["processing"] = apply_image_processing(source=content, operation=operation)
+            try:
+                out["processing"] = apply_image_processing(source=content, operation=operation)
+            except Exception as exc:
+                logger.exception("Image processing task failed for %s: %s", file.filename, exc)
+                out["task_errors"]["processing"] = str(exc)
+                out["processing"] = {"status": "error", "error": str(exc)}
+
+        if norm_task in {"plant_disease", "full"}:
+            try:
+                out["plant_disease"] = classify_plant_disease(
+                    source=content,
+                    top_k=top_k,
+                    weights_dir=weights_dir,
+                )
+            except Exception as exc:
+                logger.exception("Plant disease classification failed for %s: %s", file.filename, exc)
+                out["task_errors"]["plant_disease"] = str(exc)
+                out["plant_disease"] = {
+                    "status": "error",
+                    "is_plant_leaf": False,
+                    "message": f"Plant disease analysis encountered an error: {exc}",
+                    "predictions": [],
+                    "recommendations": None,
+                }
+
         if norm_task in {"classify", "full"}:
-            out["classification"] = classify_image_pretrained(source=content, top_k=top_k)
+            try:
+                out["classification"] = classify_image_pretrained(source=content, top_k=top_k)
+            except Exception as exc:
+                logger.exception("General image classification failed for %s: %s", file.filename, exc)
+                out["task_errors"]["classification"] = str(exc)
+                out["classification"] = {"status": "error", "error": str(exc), "predictions": []}
+
         if norm_task in {"detect", "full"}:
-            out["object_detection"] = detect_objects_yolo(
-                source=content,
-                confidence_threshold=confidence_threshold,
-                weights_dir=self.settings.models_dir / "pretrained",
-            )
+            try:
+                out["object_detection"] = detect_objects_yolo(
+                    source=content,
+                    confidence_threshold=confidence_threshold,
+                    weights_dir=weights_dir,
+                )
+            except Exception as exc:
+                logger.exception("YOLO object detection failed for %s: %s", file.filename, exc)
+                out["task_errors"]["object_detection"] = str(exc)
+                out["object_detection"] = {
+                    "status": "error",
+                    "error": str(exc),
+                    "detection_count": 0,
+                    "detections": [],
+                }
+
         if norm_task in {"segment", "full"}:
-            out["segmentation"] = segment_image_semantic(source=content)
+            try:
+                out["segmentation"] = segment_image_semantic(source=content)
+            except Exception as exc:
+                logger.exception("Image segmentation failed for %s: %s", file.filename, exc)
+                out["task_errors"]["segmentation"] = str(exc)
+                out["segmentation"] = {
+                    "status": "error",
+                    "error": str(exc),
+                    "regions": [],
+                }
+
         if norm_task in {"features", "full"}:
-            out["features"] = extract_image_features(source=content)
+            try:
+                out["features"] = extract_image_features(source=content)
+            except Exception as exc:
+                logger.exception("Feature extraction failed for %s: %s", file.filename, exc)
+                out["task_errors"]["features"] = str(exc)
+                out["features"] = {"status": "error", "error": str(exc)}
+
         return out
 
     async def run_vision_video_task(
@@ -214,49 +297,90 @@ class AIModulesService:
         provider: str = "openai",
         enable_fallback: bool = False,
         session_id: Optional[str] = None,
-        explanation_mode: str = "assistant",
+        explanation_mode: Optional[str] = None,
+        mode: str = "auto",
+        selected_modules: Optional[List[str]] = None,
         dataset_id: Optional[str] = None,
         model_id: Optional[str] = None,
+        prediction_records: Optional[List[Dict[str, Any]]] = None,
+        text_input: Optional[str] = None,
+        compare_text: Optional[str] = None,
+        nlp_result: Optional[Dict[str, Any]] = None,
+        vision_result: Optional[Dict[str, Any]] = None,
+        decision_report: Optional[Dict[str, Any]] = None,
+        image_bytes: Optional[bytes] = None,
+        image_filename: Optional[str] = None,
+        collection_id: str = "default",
+        priorities: Optional[List[str]] = None,
+        alternatives: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        router_service = AssistantRouterService(self.settings)
+        return router_service.execute(
+            query=query,
+            mode=mode,
+            provider=provider,
+            enable_fallback=enable_fallback,
+            session_id=session_id,
+            explanation_mode=explanation_mode,
+            selected_modules=selected_modules,
+            dataset_id=dataset_id,
+            model_id=model_id,
+            prediction_records=prediction_records,
+            text_input=text_input,
+            compare_text=compare_text,
+            nlp_result=nlp_result,
+            vision_result=vision_result,
+            decision_report=decision_report,
+            image_bytes=image_bytes,
+            image_filename=image_filename,
+            collection_id=collection_id,
+            priorities=priorities,
+            alternatives=alternatives,
+        )
+
+    async def run_genai_assistant_upload(
+        self,
+        query: str,
+        mode: str = "auto",
+        provider: str = "auto",
+        enable_fallback: bool = True,
+        session_id: Optional[str] = None,
+        selected_modules: Optional[List[str]] = None,
+        dataset_id: Optional[str] = None,
+        model_id: Optional[str] = None,
+        text_input: Optional[str] = None,
+        collection_id: str = "default",
+        priorities: Optional[List[str]] = None,
+        image_file: Optional[UploadFile] = None,
         nlp_result: Optional[Dict[str, Any]] = None,
         vision_result: Optional[Dict[str, Any]] = None,
         decision_report: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        dataset_context: Optional[Dict[str, Any]] = None
-        eda_summary: Optional[Dict[str, Any]] = None
-        if dataset_id:
-            path = resolve_dataset_local_path(self.settings, dataset_id, store=self.store)
-            df = load_dataset(path)
-            dataset_context = build_dataset_query_context(df, path.name, query)
-            eda_summary = self.store.get_eda_run(dataset_id)
-            if eda_summary is None:
-                eda_summary = run_eda(df)
-                self.store.save_eda_run(dataset_id, eda_summary)
+        image_bytes: Optional[bytes] = None
+        image_filename: Optional[str] = None
+        if image_file is not None and image_file.filename:
+            raw_img = await image_file.read()
+            self._validate_image_upload(image_file, raw_img)
+            image_bytes = raw_img
+            image_filename = image_file.filename
 
-        ml_result: Optional[Dict[str, Any]] = None
-        if model_id:
-            ml_result = self.ml_service.get_model_info(model_id)
-
-        api_key, model_name = self.settings.resolve_llm_credentials(provider)
-        fallbacks = (
-            self.settings.resolve_fallback_providers(provider)
-            if (enable_fallback or provider.strip().lower() == "auto")
-            else None
-        )
-
-        return run_grounded_assistant(
-            user_query=query,
-            provider_name=provider,
-            api_key=api_key,
-            model_name=model_name,
+        return self.run_genai_assistant(
+            query=query,
+            mode=mode,
+            provider=provider,
+            enable_fallback=enable_fallback,
             session_id=session_id,
-            explanation_mode=explanation_mode,
-            dataset_context=dataset_context,
-            eda_summary=eda_summary,
-            ml_result=ml_result,
+            selected_modules=selected_modules,
+            dataset_id=dataset_id,
+            model_id=model_id,
+            text_input=text_input,
             nlp_result=nlp_result,
             vision_result=vision_result,
             decision_report=decision_report,
-            fallback_providers=fallbacks,
+            image_bytes=image_bytes,
+            image_filename=image_filename,
+            collection_id=collection_id,
+            priorities=priorities,
         )
 
     def _get_rag_index(self, collection_id: str = "default") -> RagDocumentIndex:
@@ -363,6 +487,7 @@ class AIModulesService:
             "computer_vision": {
                 "local_features": [
                     "opencv_processing_and_enhancement",
+                    "plantvillage_leaf_validation_and_disease_classification",
                     "mobilenet_v3_classification",
                     "yolov8_object_detection",
                     "deeplabv3_semantic_segmentation",
@@ -371,9 +496,15 @@ class AIModulesService:
                 ],
                 "supported_image_formats": [".png", ".jpg", ".jpeg", ".bmp", ".webp"],
                 "supported_video_formats": [".mp4", ".avi", ".mov", ".webm", ".mkv"],
+                "supported_plant_disease_classes": len(get_supported_plant_classes()),
+                "supported_plant_crops": sorted(
+                    {c["plant_species"] for c in get_supported_plant_classes()}
+                ),
             },
             "generative_ai": {
                 "prompt_templates": list_prompt_templates(),
+                "assistant_modes": list(ASSISTANT_MODES),
+                "intent_categories": list(INTENT_CATEGORIES),
                 "providers": provider_statuses,
             },
         }

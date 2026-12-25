@@ -143,20 +143,20 @@ export default function DataSciencePage() {
           subtitle="Automatically fill missing values, remove duplicate rows, and save a clean copy."
         >
           <div className="p-5 space-y-4">
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Prepares a clean version of your dataset in <code className="bg-slate-100 px-1 rounded">processed/</code> so you can download it or feed it directly into Machine Learning.
+            <p className="text-[14px] text-slate-600 leading-[1.6]">
+              Prepares a clean version of your dataset in <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[13px]">processed/</code> so you can download it or feed it directly into Machine Learning.
             </p>
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={handleCleanDataset}
                 disabled={!selectedDatasetId || loadingClean}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D9488] hover:bg-teal-700 text-xs font-semibold text-white disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D9488] hover:bg-teal-700 text-[13.5px] font-semibold text-white disabled:opacity-50"
               >
                 {loadingClean ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-4 h-4" />
                 )}
                 {loadingClean ? 'Cleaning...' : 'Clean Data & Save Copy'}
               </button>
@@ -165,16 +165,16 @@ export default function DataSciencePage() {
                 <a
                   href={api.getDatasetDownloadUrl(selectedDatasetId)}
                   download
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-teal-200 bg-teal-50/70 hover:bg-teal-100/70 text-xs font-semibold text-[#0F766E]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-teal-200 bg-teal-50/70 hover:bg-teal-100/70 text-[13.5px] font-semibold text-[#0F766E]"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-4 h-4" />
                   Download Active File
                 </a>
               )}
             </div>
 
             {cleanReport && (
-              <div className="p-3.5 rounded-lg bg-green-50 border border-green-200 text-xs text-green-800 flex flex-wrap items-center justify-between gap-2">
+              <div className="p-3.5 rounded-lg bg-green-50 border border-green-200 text-[13.5px] text-green-800 flex flex-wrap items-center justify-between gap-2">
                 <span>
                   Cleaned file saved! Rows: {cleanReport.report.rows_before} →{' '}
                   {cleanReport.report.rows_after}, duplicates removed:{' '}
@@ -202,16 +202,16 @@ export default function DataSciencePage() {
           subtitle="Explore your spreadsheet to discover patterns, missing information, and important trends."
         >
           <div className="p-5 space-y-4">
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-[14px] text-slate-600 leading-[1.6]">
               Calculates column averages, min/max ranges, missing-value rates, IQR outlier counts, correlations, and automatic visual distributions.
             </p>
             <button
               type="button"
               onClick={handleRunEda}
               disabled={!selectedDatasetId || loadingEda}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D9488] hover:bg-teal-700 text-xs font-semibold text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D9488] hover:bg-teal-700 text-[13.5px] font-semibold text-white disabled:opacity-50"
             >
-              {loadingEda ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+              {loadingEda ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
               {loadingEda ? 'Analyzing Data...' : 'Run Exploratory Analysis'}
             </button>
           </div>
@@ -226,13 +226,13 @@ export default function DataSciencePage() {
         subtitle="Scale numbers, encode categories into numbers, and extract calendar parts from dates."
       >
         <div className="p-5 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
-              <label className="block font-medium text-slate-800 mb-1">Number Scaling</label>
+              <label className="block text-[13.5px] font-medium text-slate-800 mb-1.5">Number Scaling</label>
               <select
                 value={scaling}
                 onChange={(e) => setScaling(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
               >
                 <option value="standard">Standardize (mean 0, unit spread)</option>
                 <option value="minmax">Min-Max (scale between 0 and 1)</option>
@@ -240,18 +240,18 @@ export default function DataSciencePage() {
               </select>
             </div>
             <div>
-              <label className="block font-medium text-slate-800 mb-1">Category Encoding</label>
+              <label className="block text-[13.5px] font-medium text-slate-800 mb-1.5">Category Encoding</label>
               <select
                 value={encoding}
                 onChange={(e) => setEncoding(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
               >
                 <option value="onehot">One-Hot Columns (recommended)</option>
                 <option value="ordinal">Ordinal Integer Codes</option>
               </select>
             </div>
-            <div className="flex items-end pb-1.5">
-              <label className="inline-flex items-center gap-2 text-slate-800">
+            <div className="flex items-end pb-2">
+              <label className="inline-flex items-center gap-2 text-[13.5px] font-medium text-slate-800">
                 <input
                   type="checkbox"
                   checked={extractDates}
@@ -266,18 +266,18 @@ export default function DataSciencePage() {
             type="button"
             onClick={handleEngineerFeatures}
             disabled={!selectedDatasetId || loadingEngineer}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-teal-200 bg-teal-50/70 hover:bg-teal-100/70 text-xs font-semibold text-[#0F766E] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-teal-200 bg-teal-50/70 hover:bg-teal-100/70 text-[13.5px] font-semibold text-[#0F766E] disabled:opacity-50"
           >
             {loadingEngineer ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <SlidersHorizontal className="w-4 h-4" />
             )}
             {loadingEngineer ? 'Transforming Features...' : 'Preview Engineered Features'}
           </button>
 
           {engineerResult && (
-            <div className="p-4 rounded-xl bg-teal-50/60 border border-teal-200 space-y-2 text-xs">
+            <div className="p-4 rounded-xl bg-teal-50/60 border border-teal-200 space-y-2 text-[13.5px]">
               <div className="font-semibold text-[#0F766E]">
                 Engineered {engineerResult.summary.engineered_feature_count} model-ready feature(s) from{' '}
                 {engineerResult.summary.input_columns} input column(s).
@@ -286,7 +286,7 @@ export default function DataSciencePage() {
                 {engineerResult.engineered_feature_names.slice(0, 12).map((name) => (
                   <span
                     key={name}
-                    className="px-2 py-0.5 rounded-full bg-white border border-teal-200 font-mono text-[11px] text-slate-800"
+                    className="px-2.5 py-0.5 rounded-full bg-white border border-teal-200 font-mono text-[12px] text-slate-800"
                   >
                     {name}
                   </span>
@@ -298,15 +298,15 @@ export default function DataSciencePage() {
       </ModuleCard>
 
       <AdvancedSection title="Advanced Cleaning & EDA Rules (Missing values, outliers & correlation style)">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-[13.5px]">
           <div>
-            <label className="block font-medium text-slate-800 mb-1">
+            <label className="block font-medium text-slate-800 mb-1.5">
               How to handle blank values
             </label>
             <select
               value={missingStrategy}
               onChange={(e) => setMissingStrategy(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-slate-900"
+              className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
             >
               <option value="auto">Automatic (recommended)</option>
               <option value="median">Fill numbers with middle value (median)</option>
@@ -316,13 +316,13 @@ export default function DataSciencePage() {
             </select>
           </div>
           <div>
-            <label className="block font-medium text-slate-800 mb-1">
+            <label className="block font-medium text-slate-800 mb-1.5">
               Unusual extreme values (outliers)
             </label>
             <select
               value={outlierStrategy}
               onChange={(e) => setOutlierStrategy(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-slate-900"
+              className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
             >
               <option value="">Keep all values</option>
               <option value="cap">Trim extreme highs and lows</option>
@@ -330,13 +330,13 @@ export default function DataSciencePage() {
             </select>
           </div>
           <div>
-            <label className="block font-medium text-slate-800 mb-1">
+            <label className="block font-medium text-slate-800 mb-1.5">
               Relationship calculation style
             </label>
             <select
               value={corrMethod}
               onChange={(e) => setCorrMethod(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-slate-900"
+              className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
             >
               <option value="pearson">Standard linear (Pearson)</option>
               <option value="spearman">Rank order (Spearman)</option>
@@ -344,7 +344,7 @@ export default function DataSciencePage() {
             </select>
           </div>
         </div>
-        <label className="inline-flex items-center gap-2 text-xs text-slate-800">
+        <label className="inline-flex items-center gap-2 text-[13.5px] text-slate-800">
           <input
             type="checkbox"
             checked={dropDuplicates}
@@ -393,8 +393,8 @@ export default function DataSciencePage() {
           subtitle="Shows count, average, minimum, median, and maximum for every numeric column."
         >
           <div className="overflow-x-auto">
-            <table className="min-w-full text-xs text-right">
-              <thead className="bg-slate-50 text-slate-800 border-b border-slate-200">
+            <table className="min-w-full text-[13.5px] text-right">
+              <thead className="bg-slate-50 text-slate-800 border-b border-slate-200 text-[12.5px]">
                 <tr>
                   <th className="px-4 py-2.5 text-left font-semibold">Column</th>
                   <th className="px-4 py-2.5 font-semibold">Values</th>

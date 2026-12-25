@@ -42,17 +42,35 @@ class PromptPreviewResponse(BaseModel):
 
 class GenAiAssistantRequest(BaseModel):
     query: str = Field(..., min_length=1)
+    mode: Literal[
+        "auto",
+        "general_ai",
+        "data_science",
+        "machine_learning",
+        "nlp",
+        "computer_vision",
+        "document_rag",
+        "cross_module",
+        "decision_support",
+    ] = "auto"
     provider: Literal[
         "auto", "openai", "huggingface", "gemini", "groq", "openrouter", "ollama"
     ] = "openai"
     enable_fallback: bool = False
     session_id: Optional[str] = None
-    explanation_mode: str = "assistant"
+    explanation_mode: Optional[str] = None
+    selected_modules: Optional[List[str]] = None
     dataset_id: Optional[str] = None
     model_id: Optional[str] = None
+    prediction_records: Optional[List[Dict[str, Any]]] = None
+    text_input: Optional[str] = None
+    compare_text: Optional[str] = None
     nlp_result: Optional[Dict[str, Any]] = None
     vision_result: Optional[Dict[str, Any]] = None
     decision_report: Optional[Dict[str, Any]] = None
+    collection_id: str = "default"
+    priorities: Optional[List[str]] = None
+    alternatives: Optional[List[str]] = None
 
 
 class RagQueryRequest(BaseModel):

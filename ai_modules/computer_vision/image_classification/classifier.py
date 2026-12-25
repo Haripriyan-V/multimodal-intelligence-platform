@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 
 from ai_modules.computer_vision.image_processing.preprocessor import (
+    _compute_image_metadata,
     _open_image,
     preprocess_image,
 )
@@ -32,27 +33,38 @@ def _load_mobilenet_v3():
     import torch
     from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     weights = MobileNet_V3_Small_Weights.DEFAULT
     model = mobilenet_v3_small(weights=weights)
+    model.to(device)
     model.eval()
-    return model, weights, torch
+    return model, weights, torch, device
 
 
 def classify_image_pretrained(
     source: Union[str, Path, bytes],
     top_k: int = 5,
 ) -> Dict[str, Any]:
-    """Classify an image using pretrained Torchvision MobileNetV3-Small on CPU."""
+    """Classify a general image using pretrained Torchvision MobileNetV3-Small (ImageNet-1K)."""
     if top_k < 1 or top_k > 10:
         raise ValueError("top_k must be between 1 and 10.")
 
-    pil_img = _open_image(source).convert("RGB")
-    _, preprocessing_metadata = preprocess_image(source, target_size=(224, 224), normalize=True)
+    pil_raw = _open_image(source)
+    _, preprocessing_metadata = _compute_image_metadata(
+        pil_raw, target_size=(224, 224), normalize=True
+    )
+    pil_img = pil_raw.convert("RGB")
 
     try:
-        model, weights, torch = _load_mobilenet_v3()
+        loaded = _load_mobilenet_v3()
+        if len(loaded) == 4:
+            model, weights, torch, device = loaded
+        else:
+            model, weights, torch = loaded
+            device = torch.device("cpu")
+
         preprocess_tf = weights.transforms()
-        batch = preprocess_tf(pil_img).unsqueeze(0)
+        batch = preprocess_tf(pil_img).unsqueeze(0).to(device)
 
         with torch.no_grad():
             logits = model(batch)
@@ -71,14 +83,17 @@ def classify_image_pretrained(
         ]
         return {
             "status": "completed",
+            "task_domain": "general_imagenet_1k",
             "model": "torchvision:mobilenet_v3_small (ImageNet-1K)",
             "preprocessing": preprocessing_metadata,
             "predictions": predictions,
+            "notice": "General-purpose ImageNet-1K object/scene classification; use Plant Disease Detection for crop diagnosis.",
             "requirements": [],
         }
     except Exception as exc:
         return {
             "status": "pretrained_model_required",
+            "task_domain": "general_imagenet_1k",
             "model": "torchvision:mobilenet_v3_small",
             "preprocessing": preprocessing_metadata,
             "predictions": [],
@@ -93,9 +108,15 @@ def extract_image_features(source: Union[str, Path, bytes]) -> Dict[str, Any]:
     """Extract a 576-D CNN feature embedding vector using MobileNetV3-Small backbone."""
     pil_img = _open_image(source).convert("RGB")
     try:
-        model, weights, torch = _load_mobilenet_v3()
+        loaded = _load_mobilenet_v3()
+        if len(loaded) == 4:
+            model, weights, torch, device = loaded
+        else:
+            model, weights, torch = loaded
+            device = torch.device("cpu")
+
         preprocess_tf = weights.transforms()
-        batch = preprocess_tf(pil_img).unsqueeze(0)
+        batch = preprocess_tf(pil_img).unsqueeze(0).to(device)
 
         with torch.no_grad():
             feats = model.features(batch)
@@ -148,12 +169,11 @@ def classify_image_extensible(
             "requirements": [],
         }
 
-    # Check if caller explicitly supplied an empty custom weights dir in offline unit tests
     weights_dir = Path(pretrained_weights_dir)
-    if weights_dir.exists() and str(weights_dir) != "models/pretrained":
+    if weights_dir.exists() and str(pretrained_weights_dir) != "models/pretrained":
         available_weights = [
             p.name for p in weights_dir.iterdir()
-            if p.is_file() and p.suffix in {".pt", ".pth", ".onnx", ".h5"}
+            if p.is_file() and p.suffix in {".pt", ".pth", ".onnx", ".h5", ".bin", ".safetensors"}
         ]
         if not available_weights:
             return {

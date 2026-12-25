@@ -1,4 +1,4 @@
-"""Bounded video upload validation, frame sampling, and frame-level analysis."""
+"""Bounded video upload validation, frame sampling, and memory-safe frame analysis."""
 
 from __future__ import annotations
 
@@ -10,10 +10,21 @@ from typing import Any, Dict, List, Union
 import numpy as np
 
 from ai_modules.computer_vision.image_processing.preprocessor import image_array_to_base64_png
-from ai_modules.computer_vision.object_detection.detector import detect_objects_yolo
+from ai_modules.computer_vision.object_detection.detector import detect_objects_yolo_array
 
 SUPPORTED_VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".webm", ".mkv"}
 DEFAULT_MAX_VIDEO_BYTES = 40 * 1024 * 1024
+MAX_ANALYSIS_FRAME_DIM = 1280
+
+
+def _resize_bounded(rgb: np.ndarray, max_dim: int = MAX_ANALYSIS_FRAME_DIM) -> np.ndarray:
+    import cv2
+
+    h, w = rgb.shape[:2]
+    if max(h, w) <= max_dim:
+        return rgb
+    scale = max_dim / float(max(h, w))
+    return cv2.resize(rgb, (int(round(w * scale)), int(round(h * scale))), interpolation=cv2.INTER_AREA)
 
 
 def analyze_video_frames(
@@ -25,7 +36,7 @@ def analyze_video_frames(
     weights_dir: Union[str, Path] = "models/pretrained",
     max_bytes: int = DEFAULT_MAX_VIDEO_BYTES,
 ) -> Dict[str, Any]:
-    """Validate a video, sample bounded frames, and run frame-level stats & object detection."""
+    """Validate a video, sample bounded frames, and run memory-safe frame-level stats & object detection."""
     if max_frames < 1 or max_frames > 12:
         raise ValueError("max_frames must be between 1 and 12 to bound CPU execution.")
 
@@ -62,6 +73,10 @@ def analyze_video_frames(
         if not cap.isOpened():
             raise ValueError("Unable to open or decode video stream.")
 
+        analyzed_frames: List[Dict[str, Any]] = []
+        aggregate_objects: Counter[str] = Counter()
+        detection_errors: List[str] = []
+
         try:
             total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
             fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
@@ -69,18 +84,16 @@ def analyze_video_frames(
             height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
             if total_frames <= 0:
-                # Fallback sequential scan up to max_frames * 10
-                sampled_frames_bgr = []
+                frame_pairs: List[tuple[int, np.ndarray]] = []
                 idx = 0
-                while len(sampled_frames_bgr) < max_frames and idx < max_frames * 15:
+                while len(frame_pairs) < max_frames and idx < max_frames * 15:
                     ok, frame = cap.read()
-                    if not ok:
+                    if not ok or frame is None:
                         break
                     if idx % 10 == 0:
-                        sampled_frames_bgr.append((idx, frame))
+                        frame_pairs.append((idx, _resize_bounded(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))))
                     idx += 1
                 total_frames = idx
-                frame_pairs = sampled_frames_bgr
             else:
                 sample_count = min(max_frames, total_frames)
                 indices = sorted(set(np.linspace(0, total_frames - 1, num=sample_count, dtype=int).tolist()))
@@ -89,7 +102,7 @@ def analyze_video_frames(
                     cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
                     ok, frame = cap.read()
                     if ok and frame is not None:
-                        frame_pairs.append((idx, frame))
+                        frame_pairs.append((idx, _resize_bounded(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))))
         finally:
             cap.release()
 
@@ -97,38 +110,36 @@ def analyze_video_frames(
             raise ValueError("No readable video frames could be extracted.")
 
         duration_sec = round(total_frames / fps, 2) if fps > 0 else None
-        analyzed_frames: List[Dict[str, Any]] = []
-        aggregate_objects: Counter[str] = Counter()
-        detection_errors: List[str] = []
 
-        for frame_idx, frame_bgr in frame_pairs:
-            frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
-            gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
+        for frame_idx, frame_rgb in frame_pairs:
+            gray = cv2.cvtColor(frame_rgb, cv2.COLOR_RGB2GRAY)
             brightness = round(float(np.mean(gray) / 255.0), 4)
             sharpness = round(float(cv2.Laplacian(gray, cv2.CV_64F).var()), 2)
 
             frame_detections: List[Dict[str, Any]] = []
-            preview_b64 = image_array_to_base64_png(frame_rgb)
+            preview_b64 = ""
 
             if run_object_detection:
                 try:
-                    ok_png, enc = cv2.imencode(".png", frame_bgr)
-                    if ok_png:
-                        det = detect_objects_yolo(
-                            source=enc.tobytes(),
-                            confidence_threshold=confidence_threshold,
-                            weights_dir=weights_dir,
-                        )
-                        if det.get("status") == "completed":
-                            frame_detections = det["detections"]
-                            preview_b64 = det["annotated_image_base64_png"] or preview_b64
-                            for d in frame_detections:
-                                aggregate_objects[d["label"]] += 1
-                        else:
-                            for req in det.get("requirements", []):
-                                detection_errors.append(req)
+                    det = detect_objects_yolo_array(
+                        rgb=frame_rgb,
+                        confidence_threshold=confidence_threshold,
+                        weights_dir=weights_dir,
+                    )
+                    if det.get("status") == "completed":
+                        frame_detections = det["detections"]
+                        preview_b64 = det["annotated_image_base64_png"] or image_array_to_base64_png(frame_rgb)
+                        for d in frame_detections:
+                            aggregate_objects[d["label"]] += 1
+                    else:
+                        preview_b64 = image_array_to_base64_png(frame_rgb)
+                        for req in det.get("requirements", []):
+                            detection_errors.append(req)
                 except Exception as exc:
+                    preview_b64 = image_array_to_base64_png(frame_rgb)
                     detection_errors.append(str(exc))
+            else:
+                preview_b64 = image_array_to_base64_png(frame_rgb)
 
             analyzed_frames.append(
                 {

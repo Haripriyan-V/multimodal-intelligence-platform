@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 
 from backend.api.controllers.ai_modules_controller import (
     genai_assistant_controller,
+    genai_assistant_upload_controller,
     genai_clear_session_controller,
     genai_prompt_preview_controller,
     get_ai_capabilities_controller,
@@ -134,6 +135,45 @@ def run_genai_assistant(
     settings: Settings = Depends(get_settings),
 ):
     return genai_assistant_controller(payload=payload, settings=settings)
+
+
+@router.post("/genai/assistant/upload")
+async def run_genai_assistant_upload(
+    query: str = Form(...),
+    mode: str = Form(default="auto"),
+    provider: str = Form(default="auto"),
+    enable_fallback: bool = Form(default=True),
+    session_id: Optional[str] = Form(default=None),
+    selected_modules: Optional[str] = Form(default=None),
+    dataset_id: Optional[str] = Form(default=None),
+    model_id: Optional[str] = Form(default=None),
+    text_input: Optional[str] = Form(default=None),
+    collection_id: str = Form(default="default"),
+    priorities: Optional[str] = Form(default=None),
+    image_file: Optional[UploadFile] = File(default=None),
+    nlp_result_json: Optional[str] = Form(default=None),
+    vision_result_json: Optional[str] = Form(default=None),
+    decision_report_json: Optional[str] = Form(default=None),
+    settings: Settings = Depends(get_settings),
+):
+    return await genai_assistant_upload_controller(
+        query=query,
+        mode=mode,
+        provider=provider,
+        enable_fallback=enable_fallback,
+        session_id=session_id,
+        selected_modules=selected_modules,
+        dataset_id=dataset_id,
+        model_id=model_id,
+        text_input=text_input,
+        collection_id=collection_id,
+        priorities=priorities,
+        image_file=image_file,
+        nlp_result_json=nlp_result_json,
+        vision_result_json=vision_result_json,
+        decision_report_json=decision_report_json,
+        settings=settings,
+    )
 
 
 @router.delete("/genai/assistant/{session_id}")

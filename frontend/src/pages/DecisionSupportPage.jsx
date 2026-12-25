@@ -21,6 +21,7 @@ import {
   PageIntro,
   PlainSummaryBox,
 } from '../components/SimpleUi';
+import MarkdownRenderer from '../components/MarkdownRenderer';
 
 export default function DecisionSupportPage() {
   const {
@@ -38,9 +39,16 @@ export default function DecisionSupportPage() {
   } = usePlatform();
 
   const [contextGoal, setContextGoal] = useState('');
+  const [priorities, setPriorities] = useState(['accuracy', 'risk', 'cost', 'time']);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+
+  const togglePriority = (prio) => {
+    setPriorities((prev) =>
+      prev.includes(prio) ? (prev.length > 1 ? prev.filter((p) => p !== prio) : prev) : [...prev, prio]
+    );
+  };
 
   const handleGenerate = async (e) => {
     e.preventDefault();
@@ -55,6 +63,7 @@ export default function DecisionSupportPage() {
         context_goal: contextGoal.trim() || null,
         nlp_result: nlpResult || null,
         vision_result: visionResult || null,
+        priorities,
       };
       const report = await api.generateDecisionReport(payload);
       setDecisionReport(report);
@@ -126,11 +135,11 @@ export default function DecisionSupportPage() {
           <div className="p-5 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
               <div>
-                <label className="block text-xs font-medium text-slate-800 mb-1">Spreadsheet</label>
+                <label className="block text-[13.5px] font-medium text-slate-800 mb-1.5">Spreadsheet</label>
                 <select
                   value={selectedDatasetId}
                   onChange={(e) => setSelectedDatasetId(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
                 >
                   <option value="">None</option>
                   {datasets.map((d) => (
@@ -141,13 +150,13 @@ export default function DecisionSupportPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-800 mb-1">
+                <label className="block text-[13.5px] font-medium text-slate-800 mb-1.5">
                   Saved Prediction Model (Optional)
                 </label>
                 <select
                   value={selectedModelId}
                   onChange={(e) => setSelectedModelId(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
                 >
                   <option value="">None</option>
                   {models.map((m) => (
@@ -158,7 +167,7 @@ export default function DecisionSupportPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-800 mb-1">
+                <label className="block text-[13.5px] font-medium text-slate-800 mb-1.5">
                   Decision Goal (Optional)
                 </label>
                 <input
@@ -166,12 +175,37 @@ export default function DecisionSupportPage() {
                   placeholder="e.g., Reduce customer churn"
                   value={contextGoal}
                   onChange={(e) => setContextGoal(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
                 />
               </div>
             </div>
 
-            <div className="text-[11px] text-slate-600">
+            <div className="space-y-1.5">
+              <div className="text-[13px] font-medium text-slate-800">
+                Decision Priorities (Criteria Weighting)
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {['accuracy', 'risk', 'cost', 'time', 'performance', 'sustainability'].map((p) => {
+                  const active = priorities.includes(p);
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => togglePriority(p)}
+                      className={`px-2.5 py-1 rounded-full text-[12.5px] font-medium border capitalize ${
+                        active
+                          ? 'bg-green-50 text-[#15803D] border-green-300'
+                          : 'bg-white text-slate-600 border-slate-200'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="text-[12.5px] text-slate-600">
               Attached session signals:{' '}
               {nlpResult ? 'NLP Analysis ✓ ' : ''}
               {visionResult ? 'Vision Analysis ✓ ' : ''}
@@ -185,7 +219,7 @@ export default function DecisionSupportPage() {
               disabled={
                 loading || (!selectedDatasetId && !selectedModelId && !nlpResult && !visionResult)
               }
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#16A34A] hover:bg-green-700 text-xs font-semibold text-white shadow-sm disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#16A34A] hover:bg-green-700 text-[13.5px] font-semibold text-white shadow-sm disabled:opacity-50"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -208,22 +242,24 @@ export default function DecisionSupportPage() {
       {decisionReport && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-slate-900">Decision Support Report</h2>
+            <h2 className="text-[17px] sm:text-[18px] font-semibold text-slate-900">
+              Decision Support Report
+            </h2>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleCopyMarkdown}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-800"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[13px] font-medium text-slate-800"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? <Check className="w-4 h-4 text-[#16A34A]" /> : <Copy className="w-4 h-4" />}
                 {copied ? 'Copied' : 'Copy Markdown'}
               </button>
               <button
                 type="button"
                 onClick={handleDownloadReport}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#16A34A] hover:bg-green-700 text-xs font-semibold text-white shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#16A34A] hover:bg-green-700 text-[13px] font-semibold text-white shadow-sm"
               >
-                <Download className="w-3.5 h-3.5" />
+                <Download className="w-4 h-4" />
                 Download Report (.md)
               </button>
             </div>
@@ -325,15 +361,27 @@ export default function DecisionSupportPage() {
               {decisionReport.recommendations.map((rec) => (
                 <div key={rec.id} className="p-5 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-slate-900">{rec.title}</span>
-                    <span className="text-[11px] font-medium uppercase px-2.5 py-0.5 rounded-full bg-green-50 border border-green-200 text-[#15803D]">
+                    <span className="text-[15px] font-semibold text-slate-900">{rec.title}</span>
+                    <span className="text-[12px] font-medium uppercase px-2.5 py-0.5 rounded-full bg-green-50 border border-green-200 text-[#15803D]">
                       {rec.priority} priority • {rec.category}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-700 leading-relaxed">{rec.action}</p>
+                  <p className="text-[14px] text-slate-700 leading-[1.6]">{rec.action}</p>
+                  {rec.reasoning && (
+                    <p className="text-[13px] text-slate-600">
+                      <strong className="text-slate-800 font-medium">Reasoning: </strong>
+                      {rec.reasoning}
+                    </p>
+                  )}
+                  {rec.expected_outcome && (
+                    <p className="text-[12.5px] text-slate-500">
+                      <strong className="text-slate-700 font-medium">Expected Outcome: </strong>
+                      {rec.expected_outcome}
+                    </p>
+                  )}
                   {rec.evidence && Object.keys(rec.evidence).length > 0 && (
                     <AdvancedSection title="Supporting evidence numbers">
-                      <pre className="text-[11px] bg-[#F4F6FA] border border-slate-200 rounded-lg p-3 text-slate-600 overflow-x-auto">
+                      <pre className="text-[12px] bg-[#F4F6FA] border border-slate-200 rounded-lg p-3 text-slate-600 overflow-x-auto">
                         {JSON.stringify(rec.evidence, null, 2)}
                       </pre>
                     </AdvancedSection>
@@ -342,6 +390,46 @@ export default function DecisionSupportPage() {
               ))}
             </div>
           </ModuleCard>
+
+          {decisionReport.alternatives_comparison?.alternatives?.length > 0 && (
+            <ModuleCard
+              moduleId="decision-support"
+              icon={TrendingUp}
+              title="Alternatives Comparison & Criteria Trade-Offs"
+              subtitle={`Ranked by priorities: ${(decisionReport.priorities || []).join(', ')}`}
+            >
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-left text-[13.5px]">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[12.5px] text-slate-700">
+                    <tr>
+                      <th className="px-4 py-2.5 font-semibold">Alternative</th>
+                      <th className="px-4 py-2.5 font-semibold">Weighted Score</th>
+                      <th className="px-4 py-2.5 font-semibold">Trade-Offs</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {decisionReport.alternatives_comparison.alternatives.map((alt, i) => (
+                      <tr key={i} className={i === 0 ? 'bg-green-50/40' : ''}>
+                        <td className="px-4 py-3 font-medium text-slate-900">
+                          {alt.name}
+                          <div className="text-[12.5px] font-normal text-slate-600 mt-0.5">
+                            {alt.description}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 font-mono font-semibold text-[#15803D]">
+                          {Math.round(alt.weighted_score * 100)}%
+                        </td>
+                        <td className="px-4 py-3 text-[12.5px] text-slate-600">
+                          <div>+ {alt.pros?.[0]}</div>
+                          <div>− {alt.cons?.[0]}</div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </ModuleCard>
+          )}
 
           <ModuleCard
             moduleId="decision-support"
@@ -370,10 +458,10 @@ export default function DecisionSupportPage() {
             </div>
           </ModuleCard>
 
-          <AdvancedSection title="Business Report Preview (Markdown)">
-            <pre className="p-3.5 bg-[#F4F6FA] border border-slate-200 rounded-lg text-xs text-slate-900 whitespace-pre-wrap overflow-x-auto">
-              {decisionReport.markdown_report}
-            </pre>
+          <AdvancedSection title="Business Report Preview">
+            <div className="p-4 bg-white border border-slate-200 rounded-lg">
+              <MarkdownRenderer content={decisionReport.markdown_report} />
+            </div>
           </AdvancedSection>
         </div>
       )}

@@ -9,8 +9,8 @@ function BarChartCard({ title, subtitle, items, labelKey, valueKey }) {
   return (
     <div className="bg-white border border-[#d0d7de] rounded-md p-4 space-y-3">
       <div>
-        <h4 className="text-xs font-semibold text-[#1f2328]">{title}</h4>
-        {subtitle && <p className="text-[11px] text-[#59636e]">{subtitle}</p>}
+        <h4 className="text-[15px] font-semibold text-[#1f2328]">{title}</h4>
+        {subtitle && <p className="text-[12.5px] text-[#59636e]">{subtitle}</p>}
       </div>
       <div className="space-y-2">
         {items.map((item, idx) => {
@@ -18,7 +18,7 @@ function BarChartCard({ title, subtitle, items, labelKey, valueKey }) {
           const pct = Math.round((val / maxVal) * 100);
           return (
             <div key={idx} className="space-y-1">
-              <div className="flex justify-between text-xs text-[#1f2328]">
+              <div className="flex justify-between text-[13px] text-[#1f2328]">
                 <span className="truncate pr-2">{item[labelKey]}</span>
                 <span className="font-mono text-[#59636e]">{val}</span>
               </div>
@@ -148,11 +148,11 @@ export default function EdaChartsView({ datasetId, edaResult }) {
       <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div className="bg-teal-50/70 px-5 py-3.5 border-b border-teal-200 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h4 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <h4 className="text-[16px] sm:text-[17px] font-semibold text-slate-900 flex items-center gap-2">
               <ImageIcon className="w-4 h-4 text-[#0D9488]" />
               5. Data Visualization — Create a Printable Chart Image
             </h4>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-[13px] text-slate-600 mt-0.5">
               Generate a downloadable chart image for reports or academic presentations.
             </p>
           </div>
@@ -161,7 +161,7 @@ export default function EdaChartsView({ datasetId, edaResult }) {
               value={chartType}
               onChange={(e) => setChartType(e.target.value)}
               aria-label="Chart type"
-              className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900"
+              className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
             >
               <option value="correlation_heatmap">Relationship Heatmap</option>
               <option value="histogram">Number Distribution</option>
@@ -172,7 +172,7 @@ export default function EdaChartsView({ datasetId, edaResult }) {
                 value={chartCol || (chartType === 'bar' ? allCols[0] || '' : numericCols[0] || '')}
                 onChange={(e) => setChartCol(e.target.value)}
                 aria-label="Column for chart"
-                className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900"
+                className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
               >
                 {(chartType === 'bar' ? allCols : numericCols).map((col) => (
                   <option key={col} value={col}>
@@ -185,9 +185,9 @@ export default function EdaChartsView({ datasetId, edaResult }) {
               type="button"
               onClick={handleRenderChart}
               disabled={loadingPng}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0D9488] hover:bg-teal-700 text-xs font-medium text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D9488] hover:bg-teal-700 text-[13.5px] font-semibold text-white disabled:opacity-50"
             >
-              <BarChart2 className="w-3.5 h-3.5" />
+              <BarChart2 className="w-4 h-4" />
               {loadingPng ? 'Creating Chart...' : 'Create Chart'}
             </button>
           </div>

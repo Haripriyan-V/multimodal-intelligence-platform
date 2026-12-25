@@ -17,8 +17,11 @@ SUPPORTED_CV_OPERATIONS = (
     "normalize",
     "grayscale",
     "gaussian_blur",
+    "denoise",
     "canny_edges",
     "enhance_clahe",
+    "contrast_stretch",
+    "color_correction",
     "sharpen",
     "rotate_90",
     "flip_horizontal",
@@ -58,21 +61,16 @@ def image_array_to_base64_png(rgb_or_gray: np.ndarray) -> str:
     return base64.b64encode(buf.read()).decode("utf-8")
 
 
-def preprocess_image(
-    source: Union[str, Path, bytes],
+def _compute_image_metadata(
+    pil_img: Image.Image,
     target_size: Tuple[int, int] = (224, 224),
     normalize: bool = True,
 ) -> Tuple[np.ndarray, Dict[str, Any]]:
-    """Convert an image to RGB, resize to target_size, and optionally normalize to [0, 1]."""
-    if target_size[0] <= 0 or target_size[1] <= 0:
-        raise ValueError("target_size dimensions must be positive.")
+    orig_width, orig_height = pil_img.size
+    orig_mode = pil_img.mode
+    orig_format = pil_img.format or "UNKNOWN"
 
-    img = _open_image(source)
-    orig_width, orig_height = img.size
-    orig_mode = img.mode
-    orig_format = img.format or "UNKNOWN"
-
-    rgb_img = img.convert("RGB")
+    rgb_img = pil_img.convert("RGB")
     resized = rgb_img.resize(target_size, Image.Resampling.BILINEAR)
     arr = np.asarray(resized, dtype=np.float32)
 
@@ -101,6 +99,42 @@ def preprocess_image(
     return arr, metadata
 
 
+def preprocess_image(
+    source: Union[str, Path, bytes],
+    target_size: Tuple[int, int] = (224, 224),
+    normalize: bool = True,
+) -> Tuple[np.ndarray, Dict[str, Any]]:
+    """Convert an image to RGB, resize to target_size, and optionally normalize to [0, 1]."""
+    if target_size[0] <= 0 or target_size[1] <= 0:
+        raise ValueError("target_size dimensions must be positive.")
+    img = _open_image(source)
+    return _compute_image_metadata(img, target_size=target_size, normalize=normalize)
+
+
+def _gray_world_color_correction(rgb: np.ndarray) -> np.ndarray:
+    """Apply Gray-World white balance correction to neutralize color casts."""
+    img_f = rgb.astype(np.float32)
+    means = np.mean(img_f, axis=(0, 1))
+    means = np.where(means < 1.0, 1.0, means)
+    avg_gray = float(np.mean(means))
+    scale = avg_gray / means
+    balanced = np.clip(img_f * scale, 0, 255)
+    return balanced.astype(np.uint8)
+
+
+def _contrast_stretch(rgb: np.ndarray) -> np.ndarray:
+    """Stretch image intensity using 2nd and 98th percentiles per channel."""
+    out = np.empty_like(rgb)
+    for c in range(3):
+        lo, hi = np.percentile(rgb[:, :, c], (2.0, 98.0))
+        if hi <= lo:
+            out[:, :, c] = rgb[:, :, c]
+        else:
+            scaled = (rgb[:, :, c].astype(np.float32) - lo) * (255.0 / (hi - lo))
+            out[:, :, c] = np.clip(scaled, 0, 255).astype(np.uint8)
+    return out
+
+
 def apply_image_processing(
     source: Union[str, Path, bytes],
     operation: str = "enhance_clahe",
@@ -115,9 +149,11 @@ def apply_image_processing(
 
     import cv2
 
-    pil_img = _open_image(source).convert("RGB")
-    rgb = np.asarray(pil_img, dtype=np.uint8)
-    _, base_meta = preprocess_image(source, target_size=target_size or (224, 224), normalize=True)
+    pil_img = _open_image(source)
+    _, base_meta = _compute_image_metadata(
+        pil_img, target_size=target_size or (224, 224), normalize=True
+    )
+    rgb = np.asarray(pil_img.convert("RGB"), dtype=np.uint8)
 
     if target_size is not None:
         rgb_work = cv2.resize(rgb, target_size, interpolation=cv2.INTER_AREA)
@@ -130,13 +166,21 @@ def apply_image_processing(
         size = target_size or (224, 224)
         processed = cv2.resize(rgb, size, interpolation=cv2.INTER_AREA)
     elif op == "normalize":
-        norm = cv2.normalize(rgb_work, None, alpha=0, beta=255, norm_type=cv2.NORM_MINMAX)
-        processed = norm
+        processed = cv2.normalize(rgb_work, None, alpha=0, beta=255, norm_type=cv2.NORM_MINMAX)
     elif op == "grayscale":
         gray = cv2.cvtColor(rgb_work, cv2.COLOR_RGB2GRAY)
         processed = cv2.cvtColor(gray, cv2.COLOR_GRAY2RGB)
     elif op == "gaussian_blur":
         processed = cv2.GaussianBlur(rgb_work, (7, 7), 0)
+    elif op == "denoise":
+        h, w = rgb_work.shape[:2]
+        if max(h, w) > 1280:
+            scale = 1280.0 / max(h, w)
+            work_small = cv2.resize(rgb_work, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+            denoised_small = cv2.fastNlMeansDenoisingColored(work_small, None, 7, 7, 7, 21)
+            processed = cv2.resize(denoised_small, (w, h), interpolation=cv2.INTER_CUBIC)
+        else:
+            processed = cv2.fastNlMeansDenoisingColored(rgb_work, None, 7, 7, 7, 21)
     elif op == "canny_edges":
         gray = cv2.cvtColor(rgb_work, cv2.COLOR_RGB2GRAY)
         edges = cv2.Canny(gray, 80, 180)
@@ -148,13 +192,21 @@ def apply_image_processing(
         cl = clahe.apply(l_chan)
         merged = cv2.merge((cl, a_chan, b_chan))
         processed = cv2.cvtColor(merged, cv2.COLOR_LAB2RGB)
+    elif op == "contrast_stretch":
+        processed = _contrast_stretch(rgb_work)
+    elif op == "color_correction":
+        processed = _gray_world_color_correction(rgb_work)
     elif op == "sharpen":
-        kernel = np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]], dtype=np.float32)
-        processed = cv2.filter2D(rgb_work, -1, kernel)
+        blurred = cv2.GaussianBlur(rgb_work, (0, 0), sigmaX=1.5)
+        processed = cv2.addWeighted(rgb_work, 1.5, blurred, -0.5, 0)
     elif op == "rotate_90":
         processed = cv2.rotate(rgb_work, cv2.ROTATE_90_CLOCKWISE)
     else:  # flip_horizontal
         processed = cv2.flip(rgb_work, 1)
+
+    proc_gray = cv2.cvtColor(processed, cv2.COLOR_RGB2GRAY)
+    base_meta["processed_sharpness_var"] = round(float(cv2.Laplacian(proc_gray, cv2.CV_64F).var()), 2)
+    base_meta["processed_contrast_std"] = round(float(np.std(proc_gray)), 2)
 
     return {
         "operation": op,

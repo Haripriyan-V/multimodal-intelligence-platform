@@ -232,8 +232,30 @@ def generate_recommendations(
             )
 
     if vision_result:
+        pd_res = vision_result.get("plant_disease") or {}
         det = vision_result.get("object_detection") or {}
         cls_res = vision_result.get("classification") or {}
+        if pd_res.get("status") == "completed" and pd_res.get("is_plant_leaf"):
+            pd_recs = pd_res.get("recommendations") or {}
+            guidance = (pd_recs.get("treatment_guidance") or [])[:2]
+            recommendations.append(
+                {
+                    "id": "REC-CV-PLANT-DISEASE",
+                    "priority": "low" if pd_res.get("is_healthy") else "high",
+                    "category": "plant_health",
+                    "title": f"Plant Leaf Assessment: {pd_res.get('plant_species')} — {pd_res.get('disease_name')}",
+                    "action": (
+                        f"Plant disease model classified '{pd_res.get('plant_species')}' as "
+                        f"'{pd_res.get('disease_name')}' (confidence {pd_res.get('confidence')}). "
+                        + (" ".join(guidance) if guidance else "")
+                    ).strip(),
+                    "evidence": {
+                        "plant_species": pd_res.get("plant_species"),
+                        "disease_name": pd_res.get("disease_name"),
+                        "confidence": pd_res.get("confidence"),
+                    },
+                }
+            )
         if det.get("detection_count", 0) > 0:
             recommendations.append(
                 {
@@ -248,7 +270,7 @@ def generate_recommendations(
                     "evidence": {"class_counts": det.get("class_counts")},
                 }
             )
-        elif cls_res.get("predictions"):
+        elif cls_res.get("predictions") and pd_res.get("status") != "completed":
             top_v = cls_res["predictions"][0]
             recommendations.append(
                 {

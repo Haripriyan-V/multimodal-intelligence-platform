@@ -31,7 +31,7 @@ def _parse_origins(raw: str | None) -> List[str]:
             "http://127.0.0.1:5174",
             "http://127.0.0.1:5175",
         ]
-    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+    return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
 
 
 @dataclass
@@ -144,6 +144,9 @@ class Settings:
     )
 
     def __post_init__(self) -> None:
+        self.allowed_origins = [
+            origin.strip().rstrip("/") for origin in self.allowed_origins if origin and origin.strip()
+        ]
         self.datasets_dir = Path(self.datasets_dir)
         self.models_dir = Path(self.models_dir)
         if self.dataset_cache_dir is None:

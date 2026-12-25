@@ -12,6 +12,8 @@ class DecisionSupportRequest(BaseModel):
     nlp_result: Optional[Dict[str, Any]] = None
     vision_result: Optional[Dict[str, Any]] = None
     model_comparison: Optional[Dict[str, Any]] = None
+    priorities: Optional[List[str]] = None
+    alternatives: Optional[List[str]] = None
 
 
 class DecisionSupportResponse(BaseModel):
@@ -22,6 +24,10 @@ class DecisionSupportResponse(BaseModel):
     confidence_score: Optional[float] = None
     confidence_basis: str
     overall_risk_level: str
+    priorities: List[str] = Field(default_factory=list)
+    problem_identification: List[str] = Field(default_factory=list)
+    opportunities: List[str] = Field(default_factory=list)
+    alternatives_comparison: Optional[Dict[str, Any]] = None
     recommendations: List[Dict[str, Any]]
     risk_flags: List[Dict[str, Any]]
     limitations: List[str]

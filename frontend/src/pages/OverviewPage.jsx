@@ -136,14 +136,14 @@ export default function OverviewPage({ onNavigate }) {
       <section className="bg-white border border-slate-200 border-t-4 border-t-[#2563EB] rounded-xl shadow-sm p-6 sm:p-7 space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-2.5 max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-[#2563EB] border border-blue-200">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1 rounded-full bg-blue-50 text-[#2563EB] border border-blue-200">
               <Layers className="w-3.5 h-3.5" />
               Integrated AI Multimodal Workspace
             </span>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-[22px] sm:text-[24px] font-semibold text-slate-900 tracking-tight leading-[1.3]">
               Understand Your Data. Discover Insights. Make Better Decisions.
             </h1>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-[14px] text-slate-600 leading-[1.6]">
               Analyze spreadsheets, documents, images, and short videos in one beginner-friendly AI
               platform. Explore trends, train real prediction models, ask grounded AI questions, and
               generate actionable decision reports.
@@ -153,7 +153,7 @@ export default function OverviewPage({ onNavigate }) {
             <button
               type="button"
               onClick={() => onNavigate('data-science')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-sm font-medium shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-[13.5px] font-semibold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
               <Upload className="w-4 h-4" />
               Upload Dataset
@@ -161,7 +161,7 @@ export default function OverviewPage({ onNavigate }) {
             <button
               type="button"
               onClick={() => onNavigate('multimodal')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-blue-50/70 border border-blue-200 hover:bg-blue-100/70 text-[#2563EB] text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-blue-50/70 border border-blue-200 hover:bg-blue-100/70 text-[#2563EB] text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
               <Layers className="w-4 h-4" />
               Explore All Tools
@@ -176,8 +176,8 @@ export default function OverviewPage({ onNavigate }) {
               <Database className="w-4 h-4" />
             </span>
             <div className="min-w-0">
-              <div className="text-[11px] font-medium text-slate-600">Active Dataset</div>
-              <div className="text-sm font-bold text-slate-900 truncate">
+              <div className="text-[12px] font-medium text-slate-600">Active Dataset</div>
+              <div className="text-[15px] font-semibold text-slate-900 truncate">
                 {activeDatasetMeta?.filename || `${datasets.length} available`}
               </div>
             </div>
@@ -188,8 +188,8 @@ export default function OverviewPage({ onNavigate }) {
               <Brain className="w-4 h-4" />
             </span>
             <div>
-              <div className="text-[11px] font-medium text-slate-600">Trained Models</div>
-              <div className="text-sm font-bold text-slate-900">{models.length} saved</div>
+              <div className="text-[12px] font-medium text-slate-600">Trained Models</div>
+              <div className="text-[15px] font-semibold text-slate-900">{models.length} saved</div>
             </div>
           </div>
 
@@ -198,8 +198,8 @@ export default function OverviewPage({ onNavigate }) {
               <Activity className="w-4 h-4" />
             </span>
             <div>
-              <div className="text-[11px] font-medium text-slate-600">Current Analysis</div>
-              <div className="text-sm font-bold text-slate-900">
+              <div className="text-[12px] font-medium text-slate-600">Current Analysis</div>
+              <div className="text-[15px] font-semibold text-slate-900">
                 {edaResult ? `${edaResult.overview?.rows || 0} rows explored` : 'Ready to start'}
               </div>
             </div>
@@ -218,8 +218,8 @@ export default function OverviewPage({ onNavigate }) {
               <CheckCircle2 className="w-4 h-4" />
             </span>
             <div>
-              <div className="text-[11px] font-medium text-slate-600">System Connection</div>
-              <div className="text-sm font-bold text-slate-900">
+              <div className="text-[12px] font-medium text-slate-600">System Connection</div>
+              <div className="text-[15px] font-semibold text-slate-900">
                 {isHealthy ? 'Connected & Ready' : 'Backend Offline'}
               </div>
             </div>
@@ -227,19 +227,19 @@ export default function OverviewPage({ onNavigate }) {
         </div>
       </section>
 
-      {/* Featured AI Products Grid (Gidy-inspired colorful product cards) */}
+      {/* Featured AI Products Grid */}
       <section className="space-y-3.5">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Featured AI Modules</h2>
-            <p className="text-xs text-slate-600">
+            <h2 className="text-[18px] font-semibold text-slate-900">Featured AI Modules</h2>
+            <p className="text-[13px] text-slate-600">
               Choose an AI product below to explore your data, train models, inspect images, or ask questions.
             </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('multimodal')}
-            className="text-xs font-semibold text-[#2563EB] hover:underline inline-flex items-center gap-1"
+            className="text-[13px] font-semibold text-[#2563EB] hover:underline inline-flex items-center gap-1"
           >
             Run all modules together in Multimodal Hub
             <ArrowRight className="w-3.5 h-3.5" />
@@ -263,24 +263,24 @@ export default function OverviewPage({ onNavigate }) {
                       <Icon className="w-5 h-5" />
                     </span>
                     <span
-                      className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${theme.badge}`}
+                      className={`text-[12px] font-medium px-2.5 py-0.5 rounded-full border ${theme.badge}`}
                     >
                       {card.tag}
                     </span>
                   </div>
                   <div className="space-y-1.5">
-                    <h3 className="text-base font-bold text-slate-900">{card.title}</h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{card.description}</p>
+                    <h3 className="text-[16px] font-semibold text-slate-900">{card.title}</h3>
+                    <p className="text-[13.5px] text-slate-600 leading-[1.55]">{card.description}</p>
                   </div>
                 </div>
                 <div className="pt-2 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => onNavigate(card.id)}
-                    className={`w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${theme.button}`}
+                    className={`w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg text-[13.5px] font-semibold transition-colors ${theme.button}`}
                   >
                     {card.actionLabel}
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -292,17 +292,17 @@ export default function OverviewPage({ onNavigate }) {
       {/* How It Works */}
       <section className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
         <div className="bg-slate-50 px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">How It Works in 4 Simple Steps</h2>
+          <h2 className="text-[16px] font-semibold text-slate-900">How It Works in 4 Simple Steps</h2>
           <button
             type="button"
             onClick={() => onNavigate('multimodal')}
-            className="text-xs font-semibold text-[#2563EB] hover:underline"
+            className="text-[13px] font-semibold text-[#2563EB] hover:underline"
           >
             Try Combined Workflow →
           </button>
         </div>
         <div className="p-5 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[
               {
                 step: 'Step 1',
@@ -330,9 +330,9 @@ export default function OverviewPage({ onNavigate }) {
               },
             ].map((s) => (
               <div key={s.step} className={`border rounded-xl p-4 space-y-1.5 ${s.accent.split(' ').slice(0, 2).join(' ')}`}>
-                <div className={`font-bold ${s.accent.split(' ')[2]}`}>{s.step}</div>
-                <div className="font-semibold text-slate-900">{s.title}</div>
-                <p className="text-slate-600 leading-relaxed">{s.desc}</p>
+                <div className={`text-[12.5px] font-semibold ${s.accent.split(' ')[2]}`}>{s.step}</div>
+                <div className="text-[14.5px] font-semibold text-slate-900">{s.title}</div>
+                <p className="text-[13px] text-slate-600 leading-[1.55]">{s.desc}</p>
               </div>
             ))}
           </div>
@@ -343,20 +343,20 @@ export default function OverviewPage({ onNavigate }) {
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <h2 className="text-[15px] font-semibold text-slate-900 flex items-center gap-2">
               <Database className="w-4 h-4 text-[#0D9488]" />
               Current Dataset
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('data-science')}
-              className="text-xs font-medium text-[#0D9488] hover:underline"
+              className="text-[13px] font-medium text-[#0D9488] hover:underline"
             >
               Change file
             </button>
           </div>
           {selectedDatasetId ? (
-            <div className="space-y-1.5 text-xs">
+            <div className="space-y-1.5 text-[13.5px]">
               <div className="font-semibold text-slate-900 truncate">
                 {activeDatasetMeta?.filename || selectedDatasetId}
               </div>
@@ -366,13 +366,13 @@ export default function OverviewPage({ onNavigate }) {
                   : 'Loaded and ready'}
               </div>
               {previewData?.duplicate_rows > 0 && (
-                <div className="text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1">
+                <div className="text-[12.5px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
                   Contains {previewData.duplicate_rows} duplicate row(s) you can clean up.
                 </div>
               )}
             </div>
           ) : (
-            <p className="text-xs text-slate-500">
+            <p className="text-[13.5px] text-slate-500">
               No spreadsheet selected yet. Open Data Science to upload yours or pick a sample file.
             </p>
           )}
@@ -380,20 +380,20 @@ export default function OverviewPage({ onNavigate }) {
 
         <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <h2 className="text-[15px] font-semibold text-slate-900 flex items-center gap-2">
               <Brain className="w-4 h-4 text-[#7C3AED]" />
               Current Prediction Model
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('machine-learning')}
-              className="text-xs font-medium text-[#7C3AED] hover:underline"
+              className="text-[13px] font-medium text-[#7C3AED] hover:underline"
             >
               Open ML
             </button>
           </div>
           {activeModel ? (
-            <div className="space-y-1.5 text-xs">
+            <div className="space-y-1.5 text-[13.5px]">
               <div className="font-semibold text-slate-900">
                 Predicts <span className="font-mono text-[#7C3AED]">{activeModel.target_column || 'groups'}</span>
               </div>
@@ -406,7 +406,7 @@ export default function OverviewPage({ onNavigate }) {
               </div>
             </div>
           ) : (
-            <p className="text-xs text-slate-500">
+            <p className="text-[13.5px] text-slate-500">
               No prediction model saved yet. Visit Machine Learning to train one on your dataset.
             </p>
           )}
@@ -414,10 +414,10 @@ export default function OverviewPage({ onNavigate }) {
 
         <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-5 space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <h2 className="text-sm font-semibold text-slate-900">Recent Activity</h2>
+            <h2 className="text-[15px] font-semibold text-slate-900">Recent Activity</h2>
           </div>
           {recentActivities.length > 0 ? (
-            <ul className="space-y-2 text-xs">
+            <ul className="space-y-2 text-[13px]">
               {recentActivities.slice(0, 4).map((act, idx) => (
                 <li key={idx} className="flex items-center justify-between gap-2">
                   <span className="text-slate-600 truncate">
@@ -435,7 +435,7 @@ export default function OverviewPage({ onNavigate }) {
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-slate-500">
+            <p className="text-[13.5px] text-slate-500">
               No activity yet. Choose any module card above to get started.
             </p>
           )}

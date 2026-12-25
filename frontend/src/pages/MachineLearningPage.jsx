@@ -254,13 +254,13 @@ export default function MachineLearningPage() {
             <div className="p-5 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 <div>
-                  <label className="block text-xs font-medium text-slate-800 mb-1">
+                  <label className="block text-[13.5px] font-medium text-slate-800 mb-1.5">
                     Spreadsheet to Learn From
                   </label>
                   <select
                     value={selectedDatasetId}
                     onChange={(e) => setSelectedDatasetId(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
                   >
                     {datasets.map((d) => (
                       <option key={d.dataset_id} value={d.dataset_id}>
@@ -271,13 +271,13 @@ export default function MachineLearningPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-800 mb-1">
+                  <label className="block text-[13.5px] font-medium text-slate-800 mb-1.5">
                     Prediction Task
                   </label>
                   <select
                     value={taskType}
                     onChange={(e) => setTaskType(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
                   >
                     <option value="classification">Classification (Predict a Category)</option>
                     <option value="regression">Regression (Predict a Number)</option>
@@ -287,13 +287,13 @@ export default function MachineLearningPage() {
 
                 {taskType !== 'clustering' ? (
                   <div>
-                    <label className="block text-xs font-medium text-slate-800 mb-1">
+                    <label className="block text-[13.5px] font-medium text-slate-800 mb-1.5">
                       Column to Predict
                     </label>
                     <select
                       value={targetColumn}
                       onChange={(e) => setTargetColumn(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
                     >
                       {columns.map((col) => (
                         <option key={col} value={col}>
@@ -304,7 +304,7 @@ export default function MachineLearningPage() {
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-xs font-medium text-slate-800 mb-1">
+                    <label className="block text-[13.5px] font-medium text-slate-800 mb-1.5">
                       Number of Groups
                     </label>
                     <input
@@ -313,14 +313,14 @@ export default function MachineLearningPage() {
                       max={12}
                       value={nClusters}
                       onChange={(e) => setNClusters(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="text-xs text-slate-700 bg-purple-50/70 border border-purple-200 rounded-lg px-3.5 py-2.5">
-                <strong className="text-slate-900">Task Guide: </strong>
+              <div className="text-[13.5px] text-slate-700 bg-purple-50/70 border border-purple-200 rounded-lg px-4 py-3 leading-[1.5]">
+                <strong className="text-slate-900 font-semibold">Task Guide: </strong>
                 {GOAL_HELP[taskType]}
                 {taskHint && taskType !== 'clustering' && (
                   <span className="block mt-1 text-[#6D28D9] font-medium">
@@ -330,15 +330,15 @@ export default function MachineLearningPage() {
               </div>
 
               <AdvancedSection title="Advanced Training Options (Algorithm, test split & GridSearchCV tuning)">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-[13.5px]">
                   <div>
-                    <label className="block font-medium text-slate-800 mb-1">
+                    <label className="block font-medium text-slate-800 mb-1.5">
                       Learning Algorithm
                     </label>
                     <select
                       value={algorithm}
                       onChange={(e) => setAlgorithm(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-slate-900"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900"
                     >
                       {(algorithmsMap[taskType] || []).map((algo) => (
                         <option key={algo} value={algo}>
@@ -349,7 +349,7 @@ export default function MachineLearningPage() {
                   </div>
 
                   <div>
-                    <label className="block font-medium text-slate-800 mb-1">
+                    <label className="block font-medium text-slate-800 mb-1.5">
                       Held-Out Check Portion ({Math.round(Number(testSize) * 100)}% test split)
                     </label>
                     <input
@@ -365,8 +365,8 @@ export default function MachineLearningPage() {
                   </div>
 
                   {taskType !== 'clustering' && (
-                    <div className="flex items-center pt-4">
-                      <label className="inline-flex items-center gap-2 text-slate-800">
+                    <div className="flex items-center pt-5">
+                      <label className="inline-flex items-center gap-2 text-slate-800 font-medium">
                         <input
                           type="checkbox"
                           checked={tuneHyperparams}
@@ -385,9 +385,9 @@ export default function MachineLearningPage() {
                 <button
                   type="submit"
                   disabled={!selectedDatasetId || training || comparing}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7C3AED] hover:bg-purple-700 text-xs font-semibold text-white shadow-sm disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#7C3AED] hover:bg-purple-700 text-[13.5px] font-semibold text-white shadow-sm disabled:opacity-50"
                 >
-                  {training ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+                  {training ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
                   {training ? 'Training Model...' : 'Train & Test Model'}
                 </button>
 
@@ -395,12 +395,12 @@ export default function MachineLearningPage() {
                   type="button"
                   onClick={handleCompare}
                   disabled={!selectedDatasetId || training || comparing}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-purple-50/70 border border-purple-200 hover:bg-purple-100/70 text-xs font-semibold text-[#6D28D9] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-purple-50/70 border border-purple-200 hover:bg-purple-100/70 text-[13.5px] font-semibold text-[#6D28D9] disabled:opacity-50"
                 >
                   {comparing ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <BarChart3 className="w-3.5 h-3.5" />
+                    <BarChart3 className="w-4 h-4" />
                   )}
                   {comparing ? 'Comparing Methods...' : 'Compare All Algorithms'}
                 </button>
@@ -423,12 +423,12 @@ export default function MachineLearningPage() {
           }
         >
           <div className="overflow-x-auto">
-            <table className="min-w-full text-xs text-left">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-800">
+            <table className="min-w-full text-[13.5px] text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-800 text-[12.5px]">
                 <tr>
-                  <th className="px-4 py-2.5">Rank</th>
-                  <th className="px-4 py-2.5">Algorithm</th>
-                  <th className="px-4 py-2.5">Evaluation Scores</th>
+                  <th className="px-4 py-2.5 font-semibold">Rank</th>
+                  <th className="px-4 py-2.5 font-semibold">Algorithm</th>
+                  <th className="px-4 py-2.5 font-semibold">Evaluation Scores</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -468,7 +468,7 @@ export default function MachineLearningPage() {
                 value={selectedModelId}
                 onChange={(e) => setSelectedModelId(e.target.value)}
                 aria-label="Select saved model"
-                className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900"
+                className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-[13.5px] text-slate-900"
               >
                 {models.map((m) => (
                   <option key={m.model_id} value={m.model_id}>
@@ -479,9 +479,9 @@ export default function MachineLearningPage() {
               <button
                 type="button"
                 onClick={handleDownloadModelSummary}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-800"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[13px] font-medium text-slate-800"
               >
-                <Download className="w-3.5 h-3.5 text-[#7C3AED]" />
+                <Download className="w-4 h-4 text-[#7C3AED]" />
                 Save Summary
               </button>
             </div>
@@ -510,7 +510,7 @@ export default function MachineLearningPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div className="border border-slate-200 rounded-xl p-4 space-y-2.5 bg-[#F4F6FA]/50">
-                <h3 className="text-xs font-semibold text-slate-900">
+                <h3 className="text-[15px] font-semibold text-slate-900">
                   Top Predictive Feature Drivers
                 </h3>
                 {(activeModel.feature_importances || []).length > 0 ? (
@@ -520,7 +520,7 @@ export default function MachineLearningPage() {
                       const pct = Math.min(100, Math.round((item.importance / maxImp) * 100));
                       return (
                         <div key={item.feature} className="space-y-1">
-                          <div className="flex justify-between text-xs">
+                          <div className="flex justify-between text-[13px]">
                             <span className="font-medium text-slate-800 truncate pr-2">
                               {item.feature}
                             </span>
@@ -539,7 +539,7 @@ export default function MachineLearningPage() {
                     })}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-[13.5px] text-slate-500">
                     Feature importance rankings are not exposed for this algorithm.
                   </p>
                 )}
@@ -547,7 +547,7 @@ export default function MachineLearningPage() {
 
               {activeModel.performance_chart_base64 && (
                 <div className="border border-slate-200 rounded-xl p-4 space-y-2 bg-white">
-                  <h3 className="text-xs font-semibold text-slate-900">Visual Performance Chart</h3>
+                  <h3 className="text-[15px] font-semibold text-slate-900">Visual Performance Chart</h3>
                   <img
                     src={`data:image/png;base64,${activeModel.performance_chart_base64}`}
                     alt="Model performance chart"
@@ -592,10 +592,10 @@ export default function MachineLearningPage() {
             subtitle="Pre-filled with a sample row from your dataset; edit any field and click Predict Now."
           >
             <div className="p-5 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 {activeModel.feature_columns.map((feat) => (
                   <div key={feat}>
-                    <label className="block text-xs font-medium text-slate-800 mb-1">{feat}</label>
+                    <label className="block text-[13.5px] font-medium text-slate-800 mb-1.5">{feat}</label>
                     <input
                       type="text"
                       required
@@ -603,7 +603,7 @@ export default function MachineLearningPage() {
                       onChange={(e) =>
                         setFormValues((prev) => ({ ...prev, [feat]: e.target.value }))
                       }
-                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#7C3AED]"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-900 focus:outline-none focus:border-[#7C3AED]"
                     />
                   </div>
                 ))}
@@ -614,24 +614,24 @@ export default function MachineLearningPage() {
               <button
                 type="submit"
                 disabled={predicting}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7C3AED] hover:bg-purple-700 text-xs font-semibold text-white shadow-sm disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#7C3AED] hover:bg-purple-700 text-[13.5px] font-semibold text-white shadow-sm disabled:opacity-50"
               >
-                {predicting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                {predicting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 {predicting ? 'Predicting...' : 'Predict Now'}
               </button>
 
               {predictResult && (
                 <div className="p-4 rounded-xl bg-purple-50/70 border border-purple-200 space-y-2">
-                  <div className="text-xs font-semibold text-[#6D28D9]">
+                  <div className="text-[13.5px] font-semibold text-[#6D28D9]">
                     Estimated Result ({formatLabel(predictResult.algorithm)})
                   </div>
                   {predictResult.predictions.map((p) => (
-                    <div key={p.row_index} className="space-y-1 text-sm">
+                    <div key={p.row_index} className="space-y-1 text-[14px]">
                       <div className="text-slate-900 font-semibold">
                         Predicted {activeModel.target_column || 'Cluster'}:{' '}
                         <span className="text-[#7C3AED] font-mono">{String(p.prediction)}</span>
                       </div>
-                      {p.explanation && <div className="text-xs text-slate-600">{p.explanation}</div>}
+                      {p.explanation && <div className="text-[13px] text-slate-600">{p.explanation}</div>}
                     </div>
                   ))}
                 </div>

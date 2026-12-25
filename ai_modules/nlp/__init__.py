@@ -20,6 +20,7 @@ from ai_modules.nlp.sentiment_analysis.analyzer import (
     analyze_sentiment,
     analyze_sentiment_lexicon,
 )
+from ai_modules.nlp.similarity.similarity import compute_text_similarity
 from ai_modules.nlp.text_classification.classifier import (
     DEFAULT_CATEGORIES,
     classify_text,
@@ -44,4 +45,5 @@ __all__ = [
     "DEFAULT_CATEGORIES",
     "classify_text",
     "answer_question_from_text",
+    "compute_text_similarity",
 ]
